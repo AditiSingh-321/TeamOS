@@ -1,192 +1,451 @@
+<div align="center">
+
 # TeamOS
 
-TeamOS is a workspace for following projects, tasks, and team activity. Workspaces, projects, tasks, and comments are backed by Supabase PostgreSQL.
+### Your projects, people, and project knowledge. One workspace.
 
-## Run locally
+Plan work, connect dependencies, understand blockers, and turn reviewed AI suggestions into clear next steps.
 
-Use Node.js 24 and pnpm 11. From this directory, run:
+**Next.js 16 · React 19 · TypeScript · Supabase · Sarvam AI**
+
+[Explore the features](#features) · [See the screens](#screenshots) · [Run locally](#getting-started) · [Read the docs](#documentation)
+
+</div>
+
+---
+
+[![TeamOS dashboard showing workspace totals, project progress, and task completion](docs/screenshots/dashboard.png)](docs/screenshots/dashboard.png)
+
+<p align="center"><em>The Orbit Studio demo workspace: three projects, eleven tasks, and a clear view of delivery progress.</em></p>
+
+## Overview
+
+TeamOS brings project management and project intelligence into the same workflow. Teams can organize workspaces, track projects on a Kanban board, map task dependencies, and keep project documents and meeting decisions close to the work they support.
+
+Sarvam AI helps draft plans, answer questions with source citations, analyze meeting notes, and classify relevant blocker evidence. Suggested task changes go through a human approval workflow before execution.
+
+The interface uses light blue and lavender accents, white cards, status badges, and responsive navigation across desktop, tablet, and mobile.
+
+## Contents
+
+- [Features](#features)
+- [Screenshots](#screenshots)
+- [How the workflow fits together](#how-the-workflow-fits-together)
+- [Technology stack](#technology-stack)
+- [Getting started](#getting-started)
+- [Environment variables](#environment-variables)
+- [Database and Realtime setup](#database-and-realtime-setup)
+- [Authentication setup](#authentication-setup)
+- [Workers and background processing](#workers-and-background-processing)
+- [Pages and navigation](#pages-and-navigation)
+- [Architecture](#architecture)
+- [Permissions and security](#permissions-and-security)
+- [Commands and verification](#commands-and-verification)
+- [Project structure](#project-structure)
+- [Deployment](#deployment)
+- [Troubleshooting](#troubleshooting)
+- [Current limits](#current-limits)
+- [Documentation](#documentation)
+
+## Features
+
+| Area | What you can do |
+| --- | --- |
+| **Dashboard** | See active-workspace totals, project progress and health, upcoming assignments, pending approvals, and recent activity. |
+| **Workspaces and teams** | Create and switch workspaces, view members, manage owner/admin/member roles, and accept or revoke invitations. |
+| **Project management** | Create projects, set status and deadlines, follow progress, and open each project's activity feed. |
+| **Tasks and Kanban** | Create and assign tasks, set priority and due dates, filter work, and move cards through To Do, In Progress, Review, and Done. |
+| **Task conversations** | Open a task drawer, discuss work through comments, and explicitly select members to mention. |
+| **Dependencies** | Connect prerequisite and dependent tasks, inspect prerequisite order, identify blockers, and highlight downstream delay impact. |
+| **AI project planner** | Generate an editable plan from a brief, save drafts, review task dependencies, and approve an atomic task import. |
+| **Project documents** | Upload PDF, DOCX, TXT, and Markdown files to private storage; follow indexing status, retry processing, and view or download sources. |
+| **Grounded AI assistant** | Ask project-specific questions, use follow-ups, and inspect citations from documents and reviewed meeting knowledge. |
+| **Risk Center** | Inspect blocker and schedule evidence, severity explanations, affected downstream tasks, and risk follow-up proposals. |
+| **Meeting intelligence** | Paste or import notes, analyze summaries and decisions, review action items and blockers, and submit selected task proposals. |
+| **Approval Center** | Review proposed changes and source evidence, edit proposals, approve or reject them, and inspect execution results and audit history. |
+| **Realtime collaboration** | Refresh authorized views when data changes, see project presence, and reconcile missed changes after reconnecting. |
+| **Notifications** | Follow assignments, mentions, reminders, risks, approvals, and reviewed meeting work; manage unread items and preferences. |
+| **Authentication and security** | Use email/password authentication, optional Google sign-in, email confirmation, password recovery, and Account Security. |
+
+### AI with a review step
+
+The approval engine supports six task operations: **create a task, update status, update priority, update due date, assign a task, and add a comment**. It checks permissions, source revisions, and current field values before applying approved changes in a database transaction.
+
+Project plan approval also validates the dependency graph and imports its tasks and edges together. Generated tasks begin in **To Do**, unassigned, without automatically scheduled due dates.
+
+## Screenshots
+
+Explore TeamOS through the **Orbit Studio** demo workspace. Select any image to open it at full resolution. These captures show the application at different points in the demo; AI suggestions and pending proposals still require human review.
+
+### 1. Organize projects and teams
+
+Keep project descriptions, deadlines, delivery status, and progress together. The project cards link directly to dependency planning and AI plan generation.
+
+[![Three TeamOS project cards showing Planning, On track, and At risk statuses](docs/screenshots/projects.png)](docs/screenshots/projects.png)
+
+<details>
+<summary><strong>See workspace membership and invitations</strong></summary>
+
+Create and switch workspaces, see each member's role, and manage invitations from one page.
+
+[![Orbit Studio workspace with owner membership, workspace creation, and invitation controls](docs/screenshots/workspaces.png)](docs/screenshots/workspaces.png)
+
+</details>
+
+### 2. Follow work on the Kanban board
+
+**To Do → In Progress → Review → Done.** Each card brings together its project, priority, due date, and assignee. Filter the board to focus on a status, priority, or person, then open a card for details and discussion.
+
+[![Kanban board with eleven tasks distributed across To Do, In Progress, Review, and Done](docs/screenshots/kanban.png)](docs/screenshots/kanban.png)
+
+### 3. Understand dependencies and delivery risks
+
+Read the graph from **prerequisite to dependent task**. Highlighted paths show which unfinished tasks could be affected by a blocker; status labels and the legend explain what each color means.
+
+[![Orbit Customer Portal dependency graph showing a credentials blocker and affected downstream work](docs/screenshots/dependencies.png)](docs/screenshots/dependencies.png)
+
+<details>
+<summary><strong>See project selection, presence, and risk review</strong></summary>
+
+Select a project before exploring its task graph. Project presence shows connected members.
+
+[![Dependency page with project selection, connected-member presence, and graph controls](docs/screenshots/dependency-projects.png)](docs/screenshots/dependency-projects.png)
+
+Risk Center brings together severity totals, affected work, source-task links, and review controls. The capture includes a dismissed finding and an active credentials blocker, showing the role of human review.
+
+[![Risk Center showing one active risk, five potentially affected tasks, and a dismissed finding](docs/screenshots/risks.png)](docs/screenshots/risks.png)
+
+</details>
+
+### 4. Keep project knowledge close to the work
+
+Choose a project, upload its source documents, and use the assistant to explore requirements, architecture, and decisions. Answers can include source citations for inspection; the screen below shows the assistant's starting view and suggested questions.
+
+[![AI Assistant starting view for Orbit Customer Portal, with suggested questions and a question composer](docs/screenshots/assistant.png)](docs/screenshots/assistant.png)
+
+<details>
+<summary><strong>See the private document-upload workspace</strong></summary>
+
+Upload PDF, DOCX, TXT, or Markdown files, then wait for processing before asking questions. This capture shows the upload and empty-list view for Customer Onboarding Kit.
+
+[![Document-upload page with supported formats, project selection, and an empty document list](docs/screenshots/documents.png)](docs/screenshots/documents.png)
+
+</details>
+
+### 5. Turn meeting notes into reviewed next steps
+
+Capture the original notes, inspect the generated summary, and review extracted decisions, actions, blockers, and task suggestions. Saving a review confirms the selected knowledge; task changes continue through the Approval Center.
+
+<details>
+<summary><strong>See meeting creation and the analysis screen</strong></summary>
+
+Start with a title, meeting date, participants, and pasted notes, or import a TXT/Markdown transcript.
+
+[![Meeting creation form with title, date, participants, notes, and file import](docs/screenshots/meeting-create.png)](docs/screenshots/meeting-create.png)
+
+The sprint-review capture shows the original notes, a completed processing queue, and the beginning of the AI-generated summary. Suggestions remain unapproved until reviewed.
+
+[![Orbit sprint-review meeting with original notes and the beginning of its AI-generated summary](docs/screenshots/meetings.png)](docs/screenshots/meetings.png)
+
+</details>
+
+### 6. Review changes before execution
+
+A proposal shows exactly what would change, who requested it, and the evidence behind it. The example below is **pending**: its title, deadline, priority, and assignee can be reviewed before approval.
+
+[![Pending high-priority follow-up task proposal with due date, assignee, evidence section, and approval controls](docs/screenshots/approvals.png)](docs/screenshots/approvals.png)
+
+<details>
+<summary><strong>See how an action request starts</strong></summary>
+
+Describe the intended change and optionally select a task or assignee. Generating proposals prepares review cards; it does not execute them.
+
+[![Approval Center request composer with optional task and assignee selection](docs/screenshots/action-request.png)](docs/screenshots/action-request.png)
+
+</details>
+
+### 7. Stay informed without losing context
+
+The notification inbox brings together unread risk alerts and due-date reminders. Dashboard health links connect overdue work and pending approvals with the underlying project activity.
+
+<details>
+<summary><strong>See notifications, project health, and activity</strong></summary>
+
+[![Notification inbox with unread risk alerts and task due-date reminders](docs/screenshots/notifications.png)](docs/screenshots/notifications.png)
+
+The activity feed records historical outcomes, including failed processing attempts and subsequent review actions; it is a history rather than a live queue-status indicator.
+
+[![Dashboard upcoming-task list, project-health counts, and historical project activity](docs/screenshots/dashboard-activity.png)](docs/screenshots/dashboard-activity.png)
+
+</details>
+
+## How the workflow fits together
+
+1. **Create a workspace** and invite the people who will work with you.
+2. **Create a project**, then add tasks manually or review a draft from the AI planner.
+3. **Assign work and connect dependencies** so ownership and blockers are visible.
+4. **Add project documents and meeting notes** to build a searchable knowledge base.
+5. **Review risk evidence and AI suggestions**, then approve the changes you want to apply.
+6. **Follow progress together** through live updates, project activity, and in-app notifications.
+
+Workspace invitations appear inside TeamOS for the matching verified email address and expire after seven days. Share the app address with invitees; workspace invitations do not send email.
+
+## Technology stack
+
+| Layer | Technology and purpose |
+| --- | --- |
+| Web application | Next.js **16.4.6**, React **19.3.1**, TypeScript **6**; App Router and server-side authentication. |
+| Interface | Tailwind CSS **4**, Geist, Lucide icons, shared UI components. |
+| Task interaction | `@dnd-kit/react` for drag and drop; `@xyflow/react` for dependency graphs. |
+| Backend | Supabase PostgreSQL, Auth, private Storage, Realtime, and Row Level Security. |
+| AI | Sarvam Responses API through the OpenAI-compatible JavaScript SDK; Zod validates structured output. |
+| Retrieval | PostgreSQL full-text search by default; optional pgvector semantic retrieval with Sarvam embeddings. |
+| Document processing | PDF.js, DOCX XML extraction, and token-aware text chunking. |
+| Verification | Node.js test runner, PGlite/pgvector integration tests, ESLint, and TypeScript. |
+| Local tooling | Node.js **24** and pnpm **11**; `package.json` pins pnpm **11.25.0**. |
+
+**All AI requests use Sarvam.** The OpenAI SDK is a compatibility client; an OpenAI API key is not required.
+
+## Getting started
+
+### 1. Install prerequisites
+
+You need Node.js 24, pnpm 11, and a Supabase project. AI workflows also need a Sarvam API key with available credits. Background processing needs the trusted worker credential described below.
+
+### 2. Install dependencies
+
+Open a terminal in the repository root:
 
 ```powershell
 pnpm install --frozen-lockfile
+```
+
+### 3. Configure your environment
+
+In PowerShell, copy the example only if you do not already have a local file:
+
+```powershell
 if (!(Test-Path .env.local)) { Copy-Item .env.example .env.local }
 ```
 
-1. Create a Supabase project. Copy its project URL and **publishable key** from the project's Connect dialog into `.env.local`. Use the publishable key for the web app. The optional Phase 7 document worker uses a separate server-only credential described below.
-2. In Supabase **Authentication → Sign In / Providers**, enable Email sign-in, allow new users to sign up, and keep **Confirm email** enabled.
-3. In **Authentication → URL Configuration**, set **Site URL** to `http://localhost:3000`. Use this same origin in `TEAMOS_SITE_URL` and in your browser. For production, use your HTTPS app origin.
-4. In **Authentication → Email Templates → Confirm signup**, set the confirmation link to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email`. This lets TeamOS verify the link and set the session on the server.
-5. Set up custom SMTP if the hosted dashboard requires it to edit templates or if confirmation emails need to reach addresses outside your Supabase organization. For a quick login test, create an auto-confirmed test account in **Authentication → Users**.
+Fill in your own values using the [environment variable reference](#environment-variables). Keep `.env.local` private; it is ignored by Git.
+
+### 4. Prepare Supabase
+
+Apply the [database migrations](#database-and-realtime-setup), configure [authentication](#authentication-setup), and enable the required Realtime publication and private channels.
+
+### 5. Start the web app
 
 ```powershell
 pnpm dev
 ```
 
-Open [TeamOS on localhost](http://localhost:3000), sign up, and follow the confirmation link. The login and signup pages display a configuration message if the Supabase URL or publishable key is missing.
+Open **[http://localhost:3000](http://localhost:3000)**, create an account, confirm your email, and create your first workspace.
 
-[Supabase Next.js authentication guide](https://supabase.com/docs/guides/getting-started/tutorials/with-nextjs) · [Supabase SMTP setup](https://supabase.com/docs/guides/auth/auth-smtp)
+### 6. Start background workers
+
+For the complete experience, keep each command running in its own additional terminal:
+
+```powershell
+# Terminal 2: document extraction, indexing, and cleanup
+pnpm worker:documents
+```
+
+```powershell
+# Terminal 3: risks, meeting analysis, and due-date reminders
+pnpm worker:intelligence
+```
+
+The web server alone supports the core interface, but queued background features need their workers.
+
+## Environment variables
+
+Use [.env.example](.env.example) as the template. The values below describe the configuration; they are not credentials.
+
+| Variable | Purpose / default |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Project URL copied from Supabase's **Connect** dialog. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Browser-safe project publishable key beginning with `sb_publishable_`. |
+| `TEAMOS_SITE_URL` | Exact app origin; locally `http://localhost:3000`. Use HTTPS in production. |
+| `TEAMOS_GOOGLE_AUTH_ENABLED` | `false` by default; enable only after configuring Google OAuth in Supabase. |
+| `SARVAM_API_KEY` | Server-only Sarvam credential for AI workflows. |
+| `SARVAM_MODEL` | Responses model; default configuration is `sarvam-105b`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Trusted workers only. Bypasses RLS; never expose it to the browser. |
+| `RAG_RETRIEVAL_MODE` | `fulltext` by default; optional `semantic` requires embedding access. |
+| `SARVAM_EMBEDDING_MODEL` | `embeddinggemma-2` for semantic mode. |
+| `RAG_CHUNK_TOKENS` | Chunk size, default `650`; supported range 100–800. |
+| `RAG_CHUNK_OVERLAP` | Overlap, default `100`; must be smaller than chunk size. |
+| `RAG_TOP_K` | Retrieved evidence setting, default `6`. |
+| `NOTIFICATION_DUE_SOON_DAYS` | UTC calendar reminder window, default `1`; supported range 0–14. |
+| `TEAMOS_RECOVERY_SECRET` | Server-only recovery signing secret of at least 32 random characters; use a separate value per deployment. |
+
+Generate a recovery secret locally and copy the output into your private environment file:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+```
+
+Restart the app and relevant workers after changing environment values. Only the two `NEXT_PUBLIC_` settings belong in the browser bundle.
+
+## Database and Realtime setup
+
+Apply files from [supabase/migrations](supabase/migrations/) **in filename order**, using Supabase SQL Editor or your existing migration workflow. Apply each migration once; avoid replaying migrations already installed in the same database.
+
+| Order | Migration | Adds |
+| --- | --- | --- |
+| 1 | `20261118000000_workspaces_and_projects.sql` | Workspaces, membership, invitations, and projects. |
+| 2 | `20261118010000_task_management.sql` | Tasks, assignments, and comments. |
+| 3 | `20261118020000_task_dependencies.sql` | Dependency graph and validation. |
+| 4 | `20261118030000_ai_project_planner.sql` | Saved AI plans and atomic task import. |
+| 5 | `20261118040000_project_knowledge.sql` | Private document storage, chunks, and durable ingestion jobs. |
+| 6 | `20261118050000_sarvam_knowledge.sql` | Sarvam-compatible vectors and full-text retrieval. |
+| 7 | `20261118060000_risk_intelligence.sql` | Risk evidence and intelligence jobs. |
+| 8 | `20261118070000_meeting_intelligence.sql` | Meeting analysis, review, and indexed knowledge. |
+| 9 | `20261118080000_action_approval_engine.sql` | Typed proposals, approval transactions, and execution audit. |
+| 10 | `20261119000000_realtime_collaboration.sql` | Activity, notification preferences, reminders, and collaboration signals. |
+
+For Realtime:
+
+1. Confirm `public.collaboration_signals` belongs to the `supabase_realtime` publication. The migration adds it when that publication exists. Replication on all business tables is unnecessary.
+2. Configure Realtime to require **private channels** by disabling **Allow public access**.
+3. Keep the migration's scoped join and Presence policies. Review old permissive policies that could widen access.
+4. Keep the `project-documents` Storage bucket **private**.
+5. Restart the web app and intelligence worker after setup.
+
+See the [engineering reference](docs/implementation-reference.md#required-supabase-activation) for activation details, SQL guidance, and two-account verification.
+
+## Authentication setup
+
+### Email and password
+
+1. Enable Email sign-in and new-user signup in Supabase Auth; keep **Confirm email** enabled.
+2. Set the Supabase **Site URL** to the same origin as `TEAMOS_SITE_URL`.
+3. In **Confirm signup**, use this server-verifiable confirmation link when template editing is available:
+
+```html
+{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email
+```
+
+4. Configure custom SMTP for reliable delivery beyond the default provider's restrictions. If template editing requires SMTP, complete that setup first.
+5. Add the exact local and deployed recovery callbacks to allowed redirect URLs, including `http://localhost:3000/auth/recovery`.
+
+### Password recovery and Account Security
+
+Users can request a reset link from **Forgot Password?**. Six-digit recovery code entry is available when Supabase's OTP settings and email template are configured for it. The default PKCE reset email works in the browser that requested it. Signed-in users can change their password through **Settings → Account Security**.
+
+Follow [the recovery setup guide](docs/password-recovery.md) for the signing secret, OTP policy, callback configuration, SMTP, and the prepared [recovery email template](supabase/templates/recovery.html).
 
 ### Optional Google sign-in
 
-1. In Google Cloud, create a **Web application** OAuth client. Configure its consent screen and add the Supabase provider callback from the Google provider settings as an **Authorized redirect URI**. For a hosted Supabase project it is normally `https://<project-ref>.supabase.co/auth/v1/callback`.
-2. In Supabase **Authentication → Sign In / Providers → Google**, enable Google and enter the client ID and secret. Store the Google secret in Supabase.
-3. Add `http://localhost:3000/auth/callback` to Supabase **Authentication → URL Configuration → Redirect URLs**. Add the exact HTTPS callback URL for each production deployment.
-4. Set `TEAMOS_GOOGLE_AUTH_ENABLED=true` in `.env.local` and restart TeamOS. If the Google app is in testing mode, allow the Google accounts you will use as test users.
+Configure a Google Web OAuth client, put its credentials in Supabase's Google provider settings, and register Supabase's provider callback in Google Cloud. Allow the app callback `http://localhost:3000/auth/callback` in Supabase, add the exact deployed callback when applicable, then set `TEAMOS_GOOGLE_AUTH_ENABLED=true` and restart.
 
-[Supabase Google OAuth setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google)
+## Workers and background processing
 
-## Phase 3 database setup
+| Process | Responsibility | Command |
+| --- | --- | --- |
+| Web app | Pages, authenticated requests, task workflows, chat, and review UI. | `pnpm dev` |
+| Document worker | Private file extraction, chunking, indexing, retries, and cleanup. | `pnpm worker:documents` |
+| Intelligence worker | Risk events, meeting analysis, overdue scans, and notification reminders. | `pnpm worker:intelligence` |
 
-1. In the Supabase project connected through `.env.local`, open **SQL Editor → New query**.
-2. Run [the Phase 3 migration](supabase/migrations/20261118000000_workspaces_and_projects.sql) once. If you manage this project's migration history through the Supabase CLI, apply the file through your existing migration workflow instead.
-3. Sign in to TeamOS and open **Workspaces** to create your first workspace. Use the workspace name in the header or the **Workspaces** sidebar item to return and switch teams.
-
-| Role | Permissions |
-| --- | --- |
-| Owner | Manage projects, invite admins and members, revoke invitations, and change member/admin roles |
-| Admin | Manage projects and invite or revoke invitations for members |
-| Member | View workspace members and projects |
-
-Invitations appear in **Workspaces → Your invitations** for the matching verified email address and expire after seven days. Share the TeamOS address with the recipient so they can sign in or create an account and accept. No invitation email is sent.
-
-## Phase 4 task setup
-
-After the Phase 3 migration, run [the Phase 4 migration](supabase/migrations/20261118010000_task_management.sql) once in the same Supabase SQL Editor. Then open **My Tasks** and choose **New task**. Assign it to a workspace member or leave it unassigned. Link it to a project if needed.
-
-Workspace members can create tasks and comment. Owners, admins, and the task creator can edit or delete the task. The assignee can also move it through To Do, In Progress, Review, and Done. Drag the card by its handle or update the status in the task drawer. Use **Assigned to me** in the assignee filter for a personal view.
-
-## Phase 5 dependencies
-
-After Phase 4, run [the Phase 5 migration](supabase/migrations/20261118020000_task_dependencies.sql) once in Supabase SQL Editor.
-
-Open **Dependencies**, choose a project, and add prerequisite → dependent links using node handles or the form. Owners, admins, and the dependent task's creator can add or remove its links. Both tasks must be assigned to that project. Tasks with existing dependencies must have their links removed before moving to another project.
-
-Amber nodes identify unfinished tasks with unfinished immediate prerequisites. Select a node to open its task drawer. The **Prerequisite order** follows deterministic topological sorting. **Delay impact** traverses all downstream links, highlights those tasks, and lists them in prerequisite order, including completed descendants. It reports graph reachability without estimating schedule dates.
-
-Deleting a task removes its edges. Deleting a project removes its edges and retains the existing unlinked tasks.
-
-## Phase 6 AI project planner
-
-1. Apply [the Phase 6 migration](supabase/migrations/20261118030000_ai_project_planner.sql) after the Phase 5 migration.
-2. Create a Sarvam AI API key at [the Sarvam dashboard](https://dashboard.sarvam.ai/) and check your available API credits. Put the key in `.env.local` as `SARVAM_API_KEY`. Set `SARVAM_MODEL=sarvam-105b`, or choose another Sarvam Responses API model that supports structured outputs. OpenAI keys are not used. Restart TeamOS after changing environment variables.
-3. As a workspace owner or admin, open **Projects → Generate with AI**. Enter a brief of 20–8,000 characters and optional team size, duration, deadline, technology stack, and instructions.
-4. Generate a draft, review and edit task cards, change prerequisites, or add and remove tasks. Save edits with **Save draft** and return through **Saved plans** after a refresh. Regeneration creates a new draft.
-5. Check the review checkbox, then choose **Approve & Create Tasks**. The import creates normal project tasks and dependency edges in one transaction. Repeating approval returns the existing import.
-
-The default model is configurable. The implementation calls Sarvam at `https://api.sarvam.ai/v2` using its OpenAI-compatible interface, the existing OpenAI JavaScript SDK, `responses.parse`, `zodTextFormat`, and deterministic Phase 5 graph validation. Provider refusals, incomplete responses, invalid graphs, timeouts, and API failures produce error messages.
-
-[Sarvam quickstart](https://docs.sarvam.ai/api/getting-started/quickstart) · [Sarvam Responses API](https://docs.sarvam.ai/api/token-factory/responses-api) · [Authentication](https://docs.sarvam.ai/api-reference/authentication)
-
-### Drafts and imported tasks
-
-Plans have generating, draft, approved, cancelled, or failed states. Requests are reserved before calling Sarvam, so saved requests remain visible if the browser leaves during generation. A generation that does not finish within two minutes can be cancelled and retried. The provider timeout is 75 seconds, automatic provider retries are disabled, and the planner page allows up to 120 seconds where the deployment supports that limit.
-
-Each plan contains at most 30 tasks. Duplicate IDs, duplicate titles, missing prerequisites, repeated edges, self-links, and cycles fail validation. Removing a task clears its references and reports the affected tasks.
-
-Approval checks current permissions and the draft revision, validates again in PostgreSQL, and atomically inserts tasks, dependency edges, and approval state. A failed insert rolls the entire import back. Existing tasks keep their values. Generated tasks start in To Do, are unassigned, and have no due date. Their descriptions include suggested roles, person-day effort estimates, and acceptance criteria. Planning deadlines guide the draft rather than assigning a schedule automatically.
-
-Projects with tasks derive progress from their completed-task ratio. Projects without tasks retain manual progress entry; deleting the last task resets progress to zero.
-
-### Planner security and usage
-
-- Only workspace owners and admins can read, generate, edit, cancel, or approve plans. Every action verifies authentication and project access, and PostgreSQL enforces permissions independently.
-- `SARVAM_API_KEY` is a server-only environment variable. Keep `.env.local` private and use the placeholder `.env.example` in source control.
-- The project name, description, brief, and preferences are sent to Sarvam AI during generation. Review the submitted content before using confidential project information.
-- Prompts treat project text as untrusted data. Model output is schema-checked and graph-validated before it becomes a draft. Approval creates only tasks and dependency edges.
-- The Responses API request sets `store: false`. Sarvam's data handling policies apply to submitted content.
-- A PostgreSQL reservation limits each user to one generation in progress for two minutes and three attempts per rolling ten minutes across projects. Failed and cancelled attempts count toward this limit.
-- AI effort estimates require human review. API charges depend on the model and account usage.
-
-### Planner tests
-
-`pnpm test` uses Node.js 24's test runner and a disposable PGlite PostgreSQL instance. Provider calls are mocked, so tests spend no API credits. The integration test covers brief → structured draft → edited approval → persisted task rows and dependency IDs, plus isolation, role checks, stale edits, failed imports, rate limits, cancellation, and idempotent retries.
-
-## Pages
-
-| Route | Page |
-| --- | --- |
-| `/login` | Sign in with email and password or with Google if enabled |
-| `/signup` | Create an account |
-| `/` | Protected dashboard with workspace totals, recent projects, upcoming tasks, and activity |
-| `/workspaces` | Create and switch workspaces, view members, and manage invitations |
-| `/projects` | Projects in the active workspace with status, progress, and deadlines |
-| `/projects/new`, `/projects/[projectId]/edit` | Create, update, or delete projects as an owner or admin |
-| `/projects/[projectId]/plan` | AI planner, saved drafts, review, and approval |
-| `/my-tasks` | Filterable Kanban board, task details drawer, and comments |
-| `/dependencies?project=<id>` | Interactive project dependency graph and delay impact |
-
-The header account menu shows the signed-in profile and provides sign-out. Project counts and recent projects come from the active workspace. Progress follows completed tasks when a project has tasks. Task totals and upcoming assignments come from the active workspace.
-
-## Verification
+Both workers use persistent database jobs, leases, and retries rather than relying on an open browser. Each supports `--once` for bounded scheduler runs:
 
 ```powershell
-pnpm test
-pnpm lint
-pnpm typecheck
-pnpm build
+pnpm worker:documents --once
+pnpm worker:intelligence --once
 ```
 
-Run `pnpm start` to serve a completed production build.
+Full-text document indexing does not call an embedding API. Semantic indexing requires Sarvam embedding access; set semantic mode, restart both processes, and re-index existing Ready documents. AI answers and analyses consume Sarvam credits.
 
-After applying the migrations in a disposable Supabase PostgreSQL database, run the rollback-only tests for [workspace isolation](supabase/tests/workspace_isolation.sql) and [task permissions and persistence](supabase/tests/task_management.sql), and [dependency validation and access](supabase/tests/task_dependencies.sql).
+## Pages and navigation
 
-## Source layout
+| Route | Purpose |
+| --- | --- |
+| `/` | Protected workspace dashboard. |
+| `/workspaces` | Workspace selection, membership, and invitations. |
+| `/projects` | Project list. |
+| `/projects/new` | Create a project. |
+| `/projects/[projectId]` | Project overview, activity, and presence. |
+| `/projects/[projectId]/edit` | Edit project settings. |
+| `/projects/[projectId]/plan` | AI planner, saved drafts, review, and import. |
+| `/my-tasks` | Kanban, filters, task drawer, and comments. |
+| `/dependencies?project=<id>` | Project dependency graph and delay impact. |
+| `/documents` | Project file uploads and indexing state. |
+| `/assistant` | Project questions, evidence citations, and explicit action proposals. |
+| `/risks` | Risk evidence and follow-up workflow. |
+| `/meetings`, `/meetings/[meetingId]` | Meeting notes, analysis, and review. |
+| `/approvals` | Proposal review, execution results, and audit. |
+| `/notifications` | Notification inbox and preferences. |
+| `/settings/security` | Authenticated password and account security. |
+| `/login`, `/signup` | Sign-in and account creation. |
+| `/forgot-password`, `/verify-reset-code` | Request recovery and verify a configured recovery OTP. |
+| `/reset-password`, `/reset-password/complete` | Authorized password reset and completion. |
 
-- `src/app` contains public auth routes, protected workspace routes, and the theme.
-- `src/components` contains the auth forms, application shell, page sections, and shared shadcn/ui primitives.
-- `src/lib/auth`, `src/lib/supabase`, and `src/proxy.ts` handle server-side authentication and session refresh.
-- `src/lib/workspaces` contains workspace and project queries, server actions, and Zod validation.
-- `src/lib/tasks` contains task queries, server actions, validation, and permission rules.
-- `src/lib/planner` contains the planner schema, provider service, persistence, and actions.
-- `src/lib/dependencies` contains deterministic graph algorithms, queries, and server actions.
-- `tests/graph.test.mjs` exercises graph algorithms and invalid links through Node.js 24.
-- `supabase` contains database migrations and isolation tests.
-- `src/types` contains workspace and authentication types.
+Auth callbacks use `/auth/confirm`, `/auth/callback`, and `/auth/recovery`. API routes cover documents and chat, meetings, proposals, risk follow-ups, collaboration sessions, notifications, and project activity. See the [engineering reference](docs/implementation-reference.md) for endpoint-level details.
 
+## Architecture
 
-## Phase 7: project documents and grounded assistant
+```mermaid
+flowchart TD
+    User[Team member] --> Web[Next.js application]
+    Web --> Auth[Supabase Auth]
+    Web --> DB[(PostgreSQL with RLS)]
+    Web --> Files[Private Supabase Storage]
+    DB --> Jobs[Persistent background jobs]
+    Jobs --> Documents[Document worker]
+    Jobs --> Intelligence[Intelligence worker]
+    Documents --> Index[Project knowledge index]
+    Intelligence --> Review[Risk and meeting review]
+    Web --> AI[Sarvam AI]
+    Intelligence --> AI
+    Documents -. Optional embeddings .-> AI
+    Index --> Chat[Grounded answers with citations]
+    Review --> Proposals[Typed action proposals]
+    Proposals --> Approval[Human approval]
+    Approval --> Transaction[Validated database transaction]
+    Transaction --> DB
+    DB --> Signals[Scoped Realtime signals]
+    Signals --> Refresh[Refetch authorized data]
+    Refresh --> Web
+```
 
-All AI features use **Sarvam AI** through the existing OpenAI-compatible SDK pointed exclusively at Sarvam. No OpenAI API key or credits are needed. The default retrieval mode is PostgreSQL full-text search; indexing in this mode makes no AI calls. Answers and follow-up rewrites use `SARVAM_MODEL` (default `sarvam-105b`). Optional semantic retrieval uses Sarvam's `embeddinggemma-2`, which currently requires Provisioned Throughput enabled for your organisation. Full-text mode works with ordinary Sarvam chat access and does not depend on embedding provisioning.
+The database remains authoritative. Realtime signals prompt a fresh authorized read; they do not execute task changes or AI analysis. The model produces structured suggestions, while fixed server/database handlers perform approved operations.
 
-### Activate Phase 7 in Supabase
+## Permissions and security
 
-1. Apply `supabase/migrations/20261118040000_project_knowledge.sql` once in the Supabase SQL Editor, after all existing migrations, then apply `supabase/migrations/20261118050000_sarvam_knowledge.sql`. If the first migration was already applied, run only the Sarvam migration. The upgrade preserves documents, files, and extracted text while clearing incompatible OpenAI vectors, changing the vector size to 768, and adding a full-text search index. The migration creates the `vector` extension in `extensions`, document/chunk tables, restricted RPCs, a private `project-documents` bucket, Storage policies, and persistent jobs. Do not make the bucket public.
-2. Copy the new settings from `.env.example` into your ignored `.env.local`. Keep existing Supabase and Sarvam settings. Keep your existing `SARVAM_API_KEY` and `SARVAM_MODEL=sarvam-105b`. Set `RAG_RETRIEVAL_MODE=fulltext`. `SARVAM_EMBEDDING_MODEL=embeddinggemma-2` is only used if you opt into semantic retrieval. Remove obsolete `OPENAI_*` settings; the application does not read them.
-3. For the separately executed trusted worker, set `SUPABASE_SERVICE_ROLE_KEY` from Supabase's project API key settings. This credential bypasses RLS and must only be available in the worker's trusted environment. Never prefix it with `NEXT_PUBLIC_`, send it to a browser, or put a real key in source control. The web routes use the signed-in user's Supabase session and do not use this key.
-4. Restart the app with `pnpm dev`. In a **second terminal** run `pnpm worker:documents`. Both processes must stay running locally. The worker requires Node.js 24. `pnpm worker:documents --once` claims at most one available job, useful with an external scheduler.
-5. In a deployment, run the worker as a separately supervised Node.js process/container with the same database and Sarvam configuration. Inject environment variables securely. The package command reads `.env.local` for local use; in a managed environment run the underlying Node command without `--env-file=.env.local` and supply the variables through your platform. A serverless web deployment alone will not process files.
+| Action | Member | Owner / Admin |
+| --- | --- | --- |
+| View authorized workspace projects and members | Yes | Yes |
+| Create tasks and comments | Yes | Yes |
+| Edit or delete tasks | Task creator; assignees can also change status | Yes |
+| Upload documents and ask project questions | Yes | Yes |
+| Retry or delete documents | Uploader | Yes |
+| Create meetings | Yes; creators can manage their meetings | Yes |
+| Request action proposals | Yes; edit own pending/failed proposals | Yes; review all |
+| Generate, edit, and approve AI plans | No | Yes |
+| Approve task proposals and manage risk decisions | No | Yes |
+| Manage projects | No | Yes |
+| Invite teammates | No | Admins invite members; owners invite members/admins |
+| Change member/admin roles | No | Owner only |
 
-### Architecture and limits
+Server checks and PostgreSQL RLS enforce workspace/project access. Private files use authorized, expiring access. Worker credentials stay server-side. Approval checks reject stale changes, and repeat approval returns an existing execution result instead of repeating the operation.
 
-- Supported: selectable-text PDF (up to 100 pages), DOCX, UTF-8 TXT, and Markdown. Maximum file size is **3 MiB**. No OCR, legacy DOC, password-protected PDF, or scanned-only PDF support. Files without text fail with a useful message.
-- Each project can have at most 100 document records. Each user may reserve 10 uploads and queue 20 processing attempts per hour; durable rate records prevent deletion from resetting these limits. All workspace members may upload and ask questions. Only the uploader or an owner/admin can retry or delete a document.
-- A reservation derives the workspace from the authorized project, creates collision-resistant `workspace/project/document/source.ext` paths, and schedules delayed cleanup in case upload is abandoned. The request awaits private Storage upload and queues ingestion. The client shows actual transferred-byte progress; pending/processing status is polled every five seconds.
-- A worker claims persistent PostgreSQL jobs with `FOR UPDATE SKIP LOCKED`, a unique lease token, and a ten-minute lease. It downloads the private file, extracts text, chunks it, creates embeddings in semantic mode, checkpoints successful batches, atomically replaces the index, and marks the document Ready. No unawaited serverless background promises are used.
-- PDF.js extracts each PDF page separately. Ordered DOCX XML retains paragraphs and recognized Heading1-9 styles; TXT/Markdown preserve text and Markdown section headings. DOCX extraction does not follow links or render HTML. ZIP entry sizes, total expanded size, XML entities, file bytes, pages, extracted text length, and chunk counts are bounded. Embedded images, complex tables, footnotes, headers, and custom DOCX styles may not retain their visual layout.
-- Token-aware chunks use the `cl100k_base` tokenizer: default **650 tokens**, **100-token overlap**, with settings `RAG_CHUNK_TOKENS` (100-800) and `RAG_CHUNK_OVERLAP` (less than chunk size). Page/section boundaries are respected; short pages can produce short chunks. Duplicate chunk text is skipped. Documents exceeding 200 chunks or one million extracted characters fail and should be split.
-- In default full-text mode, chunks have no embedding: a generated PostgreSQL `tsvector` and GIN index handle retrieval. In optional semantic mode, Sarvam embeddings are `embeddinggemma-2`, **768 dimensions**, batched up to 32 inputs with documented document/query prefixes. The API does not support a `dimensions` argument, so none is sent. Indexing and queries use the same model. SHA-256 hashes and the stored model identify reusable embeddings. Enabling semantic mode requires Sarvam embedding access, setting `RAG_RETRIEVAL_MODE=semantic`, restarting both processes, and using **Re-index** on existing Ready documents. Old vectors are never truncated or mixed with Sarvam vectors.
-- Transient failures get up to three processing attempts with exponential backoff; permanent extraction/configuration errors fail promptly. Failed records can be retried manually. Leases recover worker crashes and reject stale completions. Cleanup retries continue with capped backoff. Run a supervisor with resource limits for processing untrusted documents.
+AI workflows send relevant project text, questions, retrieved excerpts, or meeting notes to Sarvam. Review source material and provider data policies before using confidential content. Quotes and citations help inspection but do not guarantee an interpretation is correct.
 
-### Retrieval, answers, and citations
+## Commands and verification
 
-The authenticated chat route verifies live project membership, validates the question and up to six recent messages, and reserves a database-enforced request budget (six questions per minute and 100 per day per user). Follow-ups are rewritten to a standalone search question. Every turn retrieves fresh project-scoped evidence. In semantic mode, it embeds the standalone question first; full-text mode has no embedding request.
+| Command | Purpose |
+| --- | --- |
+| `pnpm dev` | Start the local Next.js development server. |
+| `pnpm build` | Produce a production build. |
+| `pnpm start` | Serve the completed production build. |
+| `pnpm lint` | Run ESLint. |
+| `pnpm typecheck` | Generate Next.js types and run TypeScript checks. |
+| `pnpm test` | Run the automated Node/PGlite suite. |
+| `pnpm eval:rag` | Run the reproducible retrieval/grounding evaluation. |
+| `pnpm worker:documents` | Run document processing. |
+| `pnpm worker:intelligence` | Run intelligence jobs and reminders. |
 
-`search_project_documents_text` is **SECURITY INVOKER** and is the default. It builds an OR query from safely tokenized English lexemes, ranks matches with PostgreSQL full-text ranking, and enforces project/workspace scope and Ready status inside SQL and RLS. Keyword retrieval does not understand synonyms as well as semantic retrieval; include terms that appear in the source. Optional `search_project_documents` is also **SECURITY INVOKER**. It uses pgvector cosine similarity, an initial 0.25 minimum similarity, and at most eight results (`RAG_TOP_K` defaults to six). RLS and explicit SQL project/workspace predicates apply before ranking. Only Ready documents are searchable. Exact search is used inside the selected project; no approximate global index or external search service is used. This keeps isolation and recall straightforward for this bounded initial corpus. Hybrid search is not implemented.
-
-Only retrieved passages, capped at 5,000 tokens, reach the answering model. The Responses API uses structured output, `store: false`, a 2,500-output-token cap, a 45-second per-attempt timeout, and at most one SDK retry for temporary errors. Project documents, questions, and conversation history are untrusted data; they never become system instructions or executable tools. Only the relevant passages and question/history needed for the operation are sent only to Sarvam, subject to its data policies. The SDK base URL is fixed to `https://api.sarvam.ai/v2`; it never falls back to OpenAI.
-
-The model must return individual claims with numbered sources and supporting quotes. The server assigns source numbers, verifies each number against the retrieved set, checks that quoted text occurs in the passage (case/whitespace normalized), rechecks source visibility, and creates citation markers itself. Missing evidence, invalid references, invented quotes, or sources removed during generation cause an abstention. Citations include real document/chunk IDs, filename, excerpt, page number when available, and section title. Expand a source to read the excerpt; its link opens an authenticated endpoint that obtains a **60-second signed URL**. PDF links include a page fragment. Other file types download for opening with a local viewer.
-
-Chat is kept only in component memory, scoped by the selected project. **New chat**, a project switch, or refresh clears it. There is no persisted conversation table or conversation-sharing API. Responses are non-streaming so citations can be checked before display.
-
-### Deletion and security
-
-Deletion immediately marks a document Deleting and removes its searchable chunks in a database transaction. A durable cleanup job removes the private object and metadata. A failed Storage deletion stays queued; it cannot leave searchable orphan vectors. Project deletion also schedules file cleanup, even after its document rows cascade away. Signed URLs already issued may remain usable until expiry or physical deletion, whichever comes first.
-
-Composite foreign keys prevent mismatched workspace/project/document identifiers. Authenticated clients have read-only document/chunk access and restricted RPC mutations. Storage insert policies require an existing authorized reservation; overwrites and client deletes are forbidden. Worker RPCs are executable only by `service_role`. Upload and chat routes reject cross-origin mutations, bound request bodies, validate inputs, and redact unexpected provider/database failures. A selected project never causes another project's conversation or index to be searched.
-
-Prompts and citation checks reduce hallucinations and injection risk; matching a quote cannot prove that a paraphrase is semantically correct. Review source excerpts before relying on answers. This phase does not execute actions, update tasks, or introduce agents, blocker detection, OCR, or workspace-wide search.
-
-### Test Phase 7
+Recommended verification sequence:
 
 ```powershell
 pnpm lint
@@ -196,256 +455,100 @@ pnpm eval:rag
 pnpm build
 ```
 
-Tests use actual PostgreSQL/pgvector in disposable PGlite databases, mock the AI services, and model Storage authorization using its policy-protected metadata table and private in-memory bytes. They do not call hosted Supabase Storage or spend API credits. Integration coverage exercises upload reservation -> private object authorization -> extraction -> embeddings -> durable indexing -> cosine retrieval -> grounded answer/citation, tenant isolation, uploader/member permissions, retries, stale leases, deletion cleanup, and the existing planner/task/workspace regression suite. PDF and DOCX fixtures are generated reproducibly by test code.
+Automated AI calls are mocked. PGlite tests exercise PostgreSQL constraints, RLS, transactions, and retrieval without spending AI credits. The RAG evaluation checks fixture-based retrieval and grounding plumbing; it is not a live model quality benchmark.
 
-`evaluation/documents/` and `evaluation/questions.json` provide a five-question reproducible evaluation. `pnpm eval:rag` reports Hit@5, correct-source retrieval, citation validity, and abstention accuracy using **real PostgreSQL full-text retrieval and fixture answers**, without AI calls. Running with `RAG_RETRIEVAL_MODE=semantic` uses deterministic fixture embeddings with real pgvector retrieval. These metrics verify search/grounding plumbing, not live Sarvam semantic recall or answer accuracy. No live benchmark results are claimed.
+Hosted mail delivery, Storage, WebSocket behavior, Google OAuth, and concurrent browser sessions require separate integration checks. The opt-in live Realtime test requires isolated test accounts and a disposable `TEST Realtime` project; its setup is documented in the [engineering reference](docs/implementation-reference.md#testing-with-two-accounts). Database verification scripts are in [supabase/tests](supabase/tests/).
 
-Manual hosted check after migration, credentials, and worker setup: upload `evaluation/documents/architecture.md`, wait for Ready, ask what authentication is used, expand its citation, and open/download the source. Ask a follow-up, switch projects to confirm a fresh chat, then delete the document and verify that it no longer supplies answers. Sign in with an account outside the workspace and confirm its document list, download URL, and search results are unavailable. Default full-text indexing is local to the database and needs no AI credits. Questions use Sarvam credits. Optional semantic indexing also uses Sarvam credits and requires embedding access.
+## Project structure
 
-### Phase 7 source map
-
-- `src/app/(protected)/documents` and `assistant`: protected pages and loading states.
-- `src/components/knowledge`: project selection, document management, chat, and citations.
-- `src/app/api/projects/[id]/documents`: authenticated upload/list/view/download/delete/retry.
-- `src/app/api/projects/[id]/ai-chat`: validated RAG question endpoint.
-- `src/lib/knowledge`: validation, extraction, token-aware chunking, ingestion, provider adapter, prompts, and deterministic citation checking.
-- `scripts/document-worker.mjs`: separately executed durable worker; `scripts/evaluate-rag.mjs`: isolated evaluation.
-- `supabase/migrations/20261118040000_project_knowledge.sql`: database, Storage, queue, and policies; `20261118050000_sarvam_knowledge.sql`: provider-specific vector upgrade and full-text retrieval.
-
-Phase 7 dependencies: `pdfjs-dist`, `js-tiktoken`, `yauzl`, `fast-xml-parser`, and the `server-only` import guard used by the separate worker. Development-only: `@types/yauzl` and `@electric-sql/pglite-pgvector`. The existing OpenAI SDK and Zod are reused. Phases 8–10 are documented below.
-
-[Sarvam Responses API](https://docs.sarvam.ai/api/token-factory/responses-api) | [Sarvam embedding dimensions, task prefixes, and access requirements](https://docs.sarvam.ai/api/token-factory/models/embeddinggemma-2)
-
-
-## Phase 8: risk intelligence
-
-Apply `20261118060000_risk_intelligence.sql` after the Phase 7 migrations. The new Risk Center, task risk section, dependency highlights, and dashboard Project Health reuse the existing task and dependency data. `pnpm worker:intelligence` runs the separately supervised intelligence worker using the same server-only Supabase credential and Sarvam configuration as the document worker. `--once` handles at most one available job. There are no new runtime packages.
-
-Task comment inserts are prefiltered for blocker language in PostgreSQL and TypeScript; ordinary completion/progress comments do not call AI. Blocker flags, status/priority/date changes, dependency changes, and a periodic overdue scan create durable events. The worker classifies relevant comments using structured Sarvam output, verifies source quotations, reuses `downstreamTasks`, filters completed descendants, and calculates severity with transparent points. Reports of delay days remain reports; no delivery date is invented. No task duration/slack model or separate milestone table exists, so project delivery is the only recorded milestone.
-
-Scoring: confirmed blockers/schedule issues +25, possible blockers +10, High priority +20 or Medium +10, incomplete downstream tasks +5 each (capped at 25), overdue +20 or due within seven days +10, and an overdue project deadline/downstream date after delivery +10. Critical starts at 80, High at 55, Medium at 30. Each risk stores the explanations. Model confidence is subjective, not a calibrated probability.
-
-Only owners/admins can acknowledge, resolve, dismiss, or request reanalysis. Task creators, assignees, and managers may flag a task blocked. Active task/type fingerprints deduplicate repeated evidence; event processing is leased and idempotent. Status history and linked evidence are retained. A changed project snapshot causes retry rather than publishing obsolete graph impact. Risk data is eventually consistent with the queue; viewing a page does not call the model.
-
-## Phase 9: meeting intelligence
-
-Apply `20261118070000_meeting_intelligence.sql` next, then restart `pnpm worker:intelligence`. Meetings support title/date/participants, pasted notes, and local UTF-8 TXT/Markdown import (20-16,000 characters; at most 64 KB). No audio/video recording is introduced. All workspace members may create meetings; creators or workspace managers may edit, analyze, review, and delete them.
-
-Analyze Meeting queues a persistent job. Structured suggestions contain summary, quoted decisions, action items, blockers, task-update suggestions, open questions, and follow-up recommendations. Task matches use unique exact normalized titles; ambiguous matches remain unselected. Unknown assignees and relative dates remain uncertain. Saving a review validates quoted evidence and all project/task/member references, indexes only reviewed summaries and selected decisions, and queues selected task-linked blockers through the existing Phase 8 engine. Analysis itself never changes tasks.
-
-Meeting analyses retain a source snapshot and version. Editing notes invalidates the old reviewed search content immediately. Leases and revision checks prevent old analyses/index jobs from publishing into a new revision. The existing chunking/indexing/retrieval code now supports either a document source or a reviewed meeting source with composite tenant foreign keys and RLS. Citations open the authorized original meeting. Unapproved task suggestions are excluded from the knowledge index. Deleting a meeting cascades its indexed content.
-
-Meeting endpoints are under `/api/projects/[id]/meetings`: GET/POST; `/[meetingId]`: GET/PATCH/DELETE; `/[meetingId]/analyze`: POST; `/[meetingId]/review`: POST. Each endpoint authenticates the current user and validates project membership, inputs, and origin. PostgreSQL independently enforces mutation permissions. Expensive user-requested analyses reuse the existing request budget. Worker failures retry up to three attempts and surface a retryable Failed analysis.
-
-
-## Phase 10: proposals and human approval
-
-Apply `20261118080000_action_approval_engine.sql` after the risk and meeting migrations. All AI calls remain on Sarvam; keep `SARVAM_API_KEY`, `SARVAM_MODEL`, the existing Supabase settings, and the trusted worker credential. No new packages or external action services were installed.
-
-The six-action registry is in `src/lib/intelligence/registry.ts`: CREATE_TASK, UPDATE_TASK_STATUS, UPDATE_TASK_PRIORITY, UPDATE_TASK_DUE_DATE, ASSIGN_TASK, ADD_TASK_COMMENT. It reuses existing task input validators. `src/lib/tasks/proposal-service.ts` enters the trusted atomic approval RPC. Database handlers write the existing tasks/comments tables, reuse their constraints and triggers, and use the existing `move_task` routine for status changes. SQL execution stays inside one transaction so the task change, proposal result, and audit entry cannot partially commit. No raw SQL, role changes, external HTTP tools, deployments, messages, or destructive actions are available to the model.
-
-Members can request proposals and edit their own pending/failed proposals; owners/admins can review all proposals and approve, reject, or cancel. The Approval Center shows the operation, target, observed value, proposed value, requester, source evidence, execution result, and audit history. Save edits before approval. Failed proposals require an explicit reviewed edit that refreshes observed values. Approval alone is not an execution success: the synchronous transaction commits Executed only after the operation succeeds; failures persist Failed and an error log. Approved is an intermediate transaction state rather than a durable asynchronous execution queue.
-
-The model has no database execution tools. Natural-language requests use an explicit Propose Actions workflow, a persistent request reservation, structured output, six allowed schemas, and scoped reference validation. Ambiguous references produce a clarification; task/member selectors disambiguate them. Relative deadlines are not inferred: use YYYY-MM-DD. An ordinary document question never enters this route. The specific read-only overdue-task question also has a deterministic project-scoped answer with live task links, without generating proposals or calling AI.
-
-Risk follow-ups and reviewed meeting actions can be sent directly to the same proposal engine without an extra model call. Origin keys deduplicate repeated submissions. Meeting action items support create, update existing, or ignore; existing-task updates become separate priority/date/assignee/comment proposals and reviewed status suggestions become status proposals. If a matching task title already exists, automatic task creation is refused. Review the existing task instead. Exact normalized title matching is deliberately conservative; ambiguous task matches require a human choice.
-
-Each update proposal snapshots its relevant field. Approval locks the project and proposal, checks the current actor's manager role, revalidates all referenced records and assignees, compares the relevant field, and calls a fixed task handler. A task that became Done after a To Do proposal will not be silently overwritten. Repeated approval of Executed returns the existing result; even two approval requests cannot create two tasks. Project locks also serialize duplicate title checks across different CREATE_TASK proposals. Unrelated field edits do not unnecessarily invalidate an update. Changed meeting revisions invalidate pending actions; resubmitting a current review refreshes a pending source proposal with a new review revision. Deleting a meeting cancels its unexecuted proposals while retaining source snapshots and audit evidence.
-
-Successful meeting actions queue a refresh of that meeting's knowledge source. Reviewed summary, confirmed decisions, and approved/executed task changes have separate source sections. Unapproved task suggestions are never indexed as confirmed changes. Task changes naturally create existing risk events; no AI deadline shift occurs simply because a blocker was reported.
-
-### Architecture
-
-```mermaid
-flowchart TD
-  Task[Task / comment / dependency event] --> Events[Persistent risk event and leased job]
-  Events --> Filter[Deterministic prefilter]
-  Filter --> Classify[Sarvam classification when needed]
-  Classify --> Graph[Existing DAG traversal and deterministic risk score]
-  Graph --> Risks[Risk Center and graph highlights]
-  Notes[Meeting notes] --> MeetingJob[Leased meeting analysis]
-  MeetingJob --> Draft[Structured suggestions]
-  Draft --> Review[Human-reviewed analysis]
-  Review --> Knowledge[Shared chunk index and project RAG citations]
-  Review --> Proposals[Typed action proposals]
-  Risks --> Proposals
-  Request[Explicit action request] --> Proposals
-  Proposals --> Approval[Manager review and approval]
-  Approval --> Transaction[Permission / source / stale-state checks and transaction]
-  Transaction --> Tasks[Existing tasks and comments]
-  Transaction --> Audit[Read-only execution audit]
-  Tasks --> Events
+```text
+TeamOS/
+├── src/
+│   ├── app/                    # App Router pages, API routes, callbacks, theme
+│   │   ├── (auth)/             # Login and signup
+│   │   ├── (protected)/        # Workspace and project application pages
+│   │   ├── (recovery)/         # Password recovery screens
+│   │   └── api/                # Authorized HTTP endpoints
+│   ├── components/             # Layout, shared UI, and feature components
+│   ├── lib/
+│   │   ├── auth/               # Authentication and recovery
+│   │   ├── collaboration/      # Activity, presence, and notifications
+│   │   ├── dependencies/       # Graph algorithms and authorized actions
+│   │   ├── intelligence/       # Risks, meetings, and typed proposals
+│   │   ├── knowledge/          # Extraction, indexing, retrieval, and citations
+│   │   ├── planner/            # AI planning, validation, and persistence
+│   │   ├── supabase/           # Browser/server clients and configuration
+│   │   ├── tasks/              # Tasks, comments, and proposal execution
+│   │   └── workspaces/         # Workspace and project operations
+│   ├── types/                  # Shared application types
+│   └── proxy.ts                # Authentication/session refresh
+├── scripts/                    # Workers, RAG evaluation, runtime registration
+├── supabase/
+│   ├── migrations/             # Ordered database changes
+│   ├── templates/              # Recovery email template
+│   └── tests/                  # SQL permission/integration checks
+├── tests/                      # Automated application and database tests
+├── evaluation/                 # RAG fixture documents and questions
+├── sample-documents/           # Example project document
+├── docs/                       # Setup references and project screenshots
+├── .env.example                # Safe configuration template
+└── package.json                # Dependencies and runnable commands
 ```
 
-### New endpoints and entry points
+## Deployment
 
-- `/api/projects/[id]/actions/requests` POST: generate proposals from an explicit request; never execute them.
-- `/api/projects/[id]/actions/proposals/[proposalId]` POST: edit, approve/execute, reject, or cancel through validated operations.
-- `/api/projects/[id]/risks/[riskId]/propose` POST: create/reuse a risk follow-up proposal.
-- `/api/projects/[id]/meetings/[meetingId]/proposals` POST: submit the current reviewed meeting suggestions.
-- Risk acknowledgement/resolution/reanalysis and task-blocker flags use authenticated Next.js server actions, consistent with existing task forms.
-- `/risks`, `/meetings`, `/meetings/[meetingId]`, `/approvals`: protected UI routes. The authentication proxy refreshes their sessions as well as the project API routes.
+1. Apply the migrations to your target Supabase project and configure Auth, private Storage, and Realtime.
+2. Inject environment values through your hosting platform. Use the deployed HTTPS origin and exact authentication callbacks.
+3. Build and serve the Next.js app with `pnpm build` and `pnpm start`, or your platform's Next.js integration.
+4. Run **both workers as separately supervised Node.js processes or containers**. A serverless web deployment alone does not process queued files or intelligence jobs.
+5. The local worker scripts read `.env.local`. In managed environments, run the underlying Node commands from `package.json` without `--env-file=.env.local`, and inject values through the platform.
+6. Verify email delivery, worker processing, authorization, notification refresh, and the approval workflow against disposable test data.
 
-### Background reliability and limits
+The planner allows up to 120 seconds where the deployment supports it. Check your host's execution limits for AI routes. Configure platform logs to redact auth codes, token hashes, and request bodies; keep recovery/security pages out of analytics.
 
-Run three terminals locally when using all features:
+## Troubleshooting
 
-```powershell
-pnpm dev
-pnpm worker:documents
-pnpm worker:intelligence
-```
+| Symptom | What to check |
+| --- | --- |
+| Authentication is unavailable | Copy the exact Project URL and publishable key from Supabase; restart after editing `.env.local`. |
+| `ENOTFOUND` or `NXDOMAIN` | Verify the project is active and its URL is correct. If public DNS resolves but Windows still fails, clear the local cache with `Clear-DnsClientCache`. |
+| Signup works but no confirmation arrives | Check spam, Supabase Auth logs, SMTP configuration, sender restrictions, and rate limits. |
+| Recovery email has a link but no code | Numeric OTP delivery needs the configured recovery template and six-digit provider setting; use the default same-browser link meanwhile. |
+| Missing-table or setup error | Apply the required migrations in order to the Supabase project used by `.env.local`. |
+| A document stays pending | Start the document worker; check its server credential, job errors, file limits, and retrieval configuration. |
+| Meeting analysis or risks do not refresh | Start/restart the intelligence worker; inspect queued/failed jobs and Sarvam quota. |
+| Semantic embeddings fail | Confirm provisioned embedding access, the embedding model, and retrieval mode; use `fulltext` if embeddings are unavailable. |
+| Live updates or presence are unavailable | Check the collaboration migration, publication membership, private-channel policies, and network connectivity. |
+| Approval reports stale data | Review current task values, save an updated proposal, and approve the reviewed revision. |
+| Cookies or callbacks fail locally | Use the same origin throughout; `localhost` and `127.0.0.1` have separate cookies. |
 
-Each command belongs in its own terminal. In deployment, supervise the workers separately and inject credentials through the hosting environment. Both workers support `--once` for a scheduler. Normal web routes await their work or persist a job before returning; there are no unawaited serverless background mutations.
+## Current limits
 
-Intelligence jobs use PostgreSQL row locks, lease tokens, five-minute leases, three attempts, and delayed retries. The worker scans overdue tasks in bounded batches every minute. A project analysis queue panel exposes pending/failed counts; managers can retry failures after fixing configuration or quota. Automatic model classifications/meeting analyses are capped at 60 per hour and 300 per day per project; user-requested analyses/action planning also share the existing per-user request budget. Deterministic overdue/graph refreshes and full-text indexing do not require model calls. Meeting generation may use up to 6,000 output tokens with a longer bounded timeout; other structured answers keep their previous cap.
+- **Documents:** up to 3 MiB per file, 100 PDF pages, and 100 document records per project. Text-based PDF, DOCX, UTF-8 TXT, and Markdown are supported; OCR, scanned-only PDFs, legacy DOC, and encrypted PDFs are not supported.
+- **Retrieval:** full-text search is the default. Optional semantic retrieval needs Sarvam embedding access. Search is project-scoped; assistant chat is kept in browser component memory and clears on refresh, project switch, or New chat.
+- **Plans:** at most 30 generated tasks per plan. Effort estimates and suggested roles require review; deadlines do not create an automatic task schedule.
+- **Meetings:** pasted notes or local TXT/Markdown import, 20–16,000 characters, at most 64 KB. Audio/video recording and transcription are not implemented.
+- **Risks:** graph reachability and transparent scoring identify affected work; there is no duration/slack model or automatic delivery-date forecast.
+- **Collaboration:** presence is advisory, workers are eventually consistent, and disconnected writes must be retried. There is no offline write queue.
+- **Notifications:** in-app only; no external email, SMS, or push notification delivery. Authentication emails are handled separately by Supabase.
+- **Actions:** the six fixed task operations require approval. External tools and autonomous execution are not implemented.
+- **Search:** the header's general workspace search is marked Coming Soon; the project assistant and project knowledge retrieval are implemented.
 
-### Verify the integrated workflow
+See the [engineering reference](docs/implementation-reference.md) for detailed rate budgets, retry/lease behavior, citation validation, retention, and Presence revocation limits.
 
-1. Apply the three new migrations in filename order after the Phase 7 migrations. Start the app and workers with configured server credentials.
-2. Create two project tasks and add a prerequisite edge. Comment on the prerequisite: "Payment integration is blocked because vendor credentials are missing."
-3. Wait for the intelligence worker. Open Risk Center, inspect the evidence/point explanations, and open Dependencies to inspect highlighted source/downstream nodes.
-4. Choose Propose follow-up, open Approval Center, review the source and values, then approve as an owner/admin. Open the resulting real task on My Tasks/Kanban and inspect its audit result. Repeat approval to verify it returns the same result.
-5. Create a meeting with notes: "We decided to use PostgreSQL. Authentication is complete. Payment integration is blocked because vendor credentials are missing. Rahul will contact the provider tomorrow."
-6. Analyze, review the cards, choose actual tasks/members, and supply an explicit date if needed. Save the reviewed analysis, then send reviewed actions to Approval Center. No task changes occur before approval.
-7. Approve a proposal. Confirm the real task change and audit evidence. In AI Assistant, ask about the reviewed decision and expand its meeting citation after indexing finishes.
-8. Make an existing task update after proposing a different value; approval should fail with a stale-state message. Check another workspace account cannot read or mutate the risks, meetings, proposals, or logs.
+## Documentation
 
-Automated checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm eval:rag`, `pnpm build`. Tests mock external AI services and use actual PostgreSQL/pgvector in PGlite. The approval suite issues concurrent RPC promises and verifies one mutation/log; PGlite serializes connection queries, so a separate live two-session PostgreSQL load test is still advisable before a high-concurrency production launch. SQL project/proposal row locks provide the server-side concurrency boundary. No live AI benchmark is claimed.
+| Resource | What it contains |
+| --- | --- |
+| [Screenshot reference](docs/screenshots/README.md) | Image inventory, original capture filenames, and gallery maintenance notes. |
+| [Engineering reference](docs/implementation-reference.md) | Detailed feature architecture, API endpoints, activation steps, limits, and historical verification notes. |
+| [Password recovery guide](docs/password-recovery.md) | SMTP, OTP, recovery callback, security, and live-test instructions. |
+| [Environment template](.env.example) | All supported local configuration entries. |
+| [Database migrations](supabase/migrations/) | Schema, functions, security policies, Storage, and Realtime setup. |
+| [SQL checks](supabase/tests/) | Database authorization and persistence checks. |
+| [Evaluation fixtures](evaluation/) | Reproducible RAG inputs and questions. |
+| [Sample project guide](sample-documents/orbit-project-guide.md) | A sample document for exploring the document workflow. |
 
-Known limits: indexing/risk UI is eventually consistent with the worker; risk cards show the latest 100 records and meeting/proposal lists are bounded. Natural action planning accepts up to 200 task candidates unless a task is selected explicitly. There is no duration/slack model, audio transcription, autonomous execution, or external tool integration. A verified quotation cannot prove a model's semantic interpretation, so source review remains necessary. Audit logs are protected from application edits/deletes but live within their project's retention lifecycle. Hosted migrations and the worker credential must be configured before cloud end-to-end use. Phase 11 is not implemented.
+---
 
-
-## Phase 11: realtime collaboration and in-app notifications
-
-Phase 11 extends the existing Kanban, task details, dashboard, dependency graph, Risk Center, Meetings, and Approval Center. No new packages, AI services, infrastructure, or global state library are introduced. All mutations still go through the existing authorized server actions/RPCs; Realtime callbacks never execute task changes or AI analysis.
-
-### Architecture and subscription model
-
-```mermaid
-flowchart LR
-  Mutation[Authorized task / meeting / risk / approval mutation] --> Transaction[PostgreSQL transaction]
-  Transaction --> Business[Existing business tables and audit logs]
-  Transaction --> Activity[Project activity event]
-  Activity --> Notification[Validated recipients + preferences + durable notifications]
-  Transaction --> Signal[Small per-scope invalidation row]
-  Notification --> Signal
-  Signal --> Realtime[Supabase Postgres Changes with SELECT RLS]
-  Realtime --> Debounce[Deduplicate and batch signals for 350 ms]
-  Debounce --> Fetch[Refetch authorized server data]
-  Fetch --> UI[Existing views and live notification badge]
-```
-
-`public.collaboration_signals` has one row per workspace (`w:UUID`), project (`p:UUID`), or recipient (`u:UUID`). An update changes an opaque event UUID. Only this small table is added to `supabase_realtime`; task descriptions, comments, transcripts, proposal payloads, and notification contents are **not** replicated. Business-row deletion generates a normal signal rather than relying on Postgres DELETE payload authorization. A read-only authorized private `sync:w:UUID`, `sync:p:UUID`, or `sync:u:UUID` channel carries the Postgres Changes subscriptions; a SELECT-only join policy allows this on private-only Supabase tenants without granting client Broadcast publication. Each view subscribes to the current user plus the selected project, or its active workspace for workspace-wide/default-project views. It never subscribes to every table or every workspace.
-
-The server remains authoritative. A repeated or out-of-order signal causes at most a batched refetch, not a row patch. Existing task `updated_at` compare-and-swap checks and approval revision checks remain intact. Failed Kanban moves roll back optimistic state and refresh confirmed values. Notification reads use request sequencing so a slower previous request cannot replace a newer page. Realtime subscriptions are removed on unmount/project/workspace changes. Visibility and online events revalidate; a 15-second authenticated check catches missed events, expired sessions, account changes, and revoked membership. Channel failures retry, and unavailable transport falls back to these version checks. This is not offline-first: displayed data is preserved while disconnected and failed writes must be retried explicitly.
-
-The original HTTP-only auth cookies are preserved. `/api/collaboration/session` first authenticates with `getUser`, validates membership/project scope, and returns only authorized signal versions. When requested, it returns the existing user access token with `private, no-store` headers for `realtime.setAuth`. The browser keeps this token only in memory using a non-persistent Supabase client; no refresh token, service credential, or API key is returned. Token lifetime follows your Supabase Auth configuration. Session refresh uses the existing cookie/proxy flow.
-
-### Notifications and activity
-
-- `project_activity_events` stores actor, scope, resource reference, concise summary, relevant status metadata, stable source key, and timestamp. Existing risk history and action execution logs are preserved. Triggers generate activity in the same transaction as business operations; rollback also removes the event/notifications. Events cover task CRUD/status/assignment/comments, dependencies, documents, meetings/analyses, risks, and proposal states. Historical activity before migration is not fabricated or backfilled.
-- `notifications` stores a recipient, event FK, type, title/body, authorized target reference, timestamp, and nullable `read_at`. Uniqueness on recipient/event/type prevents duplicate delivery. Only recipients with current workspace membership can read their own records. Clients cannot insert/edit/delete notification content. Restricted RPCs update read state.
-- Assignment alerts go to the new assignee. Mentions go only to explicitly selected, validated workspace members, never arbitrary @text. The comment RPC uses a per-author request UUID to make a retried submission idempotent. Up to ten members may be mentioned.
-- Risk alerts go to workspace owners/admins and the source-task assignee, rather than all members. Approval requests go to managers. Executed-action notifications go to the requester and affected assignee, deduplicated when these are the same person. Approved meeting work uses the meeting-action type. Unapproved meeting suggestions do not notify assignees as confirmed work. Self-notifications are suppressed.
-- `notification_preferences` controls assignments, mentions, reminders, risk alerts, approvals/execution, and meeting work. Preferences apply to future notifications, not historical entries. There are no external email/SMS/push deliveries.
-- The bell shows recent items and unread count; `/notifications` offers All/Unread, mark-one/all-read, 20-item pages, preferences, error/empty/loading states. Opening an item calls a same-origin POST that rechecks live resource access, switches the active workspace securely, and returns an allowlisted internal destination. Deleted or inaccessible resources return an unavailable message rather than opening private data.
-- Project cards link to `/projects/[projectId]`, with a 25-event paginated activity feed and event-type filter. The dashboard shows the latest 25 authorized workspace events. New changes refresh both views automatically. Dashboard counts use real database records, including overdue tasks and pending approvals.
-
-### Due-date reminders and worker
-
-The existing intelligence worker also runs `scan_task_reminders` once per minute in batches of at most 100, using row locks and stable keys based on task, assignee, due date, and reminder type. It excludes Done/unassigned tasks. `NOTIFICATION_DUE_SOON_DAYS=1` means a task due today or tomorrow in the **UTC calendar** is due soon; overdue means before today. Valid windows are 0–14 days. There is one due-soon and one overdue reminder per task/assignee/due date, not daily repeated overdue notifications. Preferences are checked when the reminder is recorded. Run more scans to drain a backlog; no delivery latency/scalability benchmark is claimed.
-
-```powershell
-pnpm dev
-# In another terminal (restart after applying Phase 11):
-pnpm worker:intelligence
-# Existing document ingestion remains separate:
-pnpm worker:documents
-```
-
-### Presence and revocation
-
-Project overview and Dependencies use private Supabase Presence channels named `project:UUID`. The migration adds SELECT/INSERT policies restricted to the `presence` extension and current workspace membership. It adds no client Broadcast publication policy. Presence sends only a user-ID key and a connection boolean, not names, email, task content, or transcripts. Names/avatars resolve through a fresh authorized roster; multiple tabs with the same key display once. Presence is advisory client-reported connection information, not proof of activity, identity, attendance, or permission.
-
-Presence joins are reauthorized and rotated every 30 seconds; leave/untrack runs on cleanup. Supabase caches private-channel authorization for open connections, so **immediate forced termination of a hostile already-connected Presence client is not guaranteed**. Such a client could retain minimal presence-ID metadata until transport/token reauthorization. Normal clients clear/leave on failed authorization; project data/notifications remain protected independently by SELECT RLS and fresh server checks. Do not add private content to Presence payloads. See [Supabase Realtime authorization](https://supabase.com/docs/guides/realtime/authorization) and [Postgres Changes security](https://supabase.com/docs/guides/realtime/postgres-changes).
-
-### Required Supabase activation
-
-1. Apply `supabase/migrations/20261119000000_realtime_collaboration.sql` **after all Phase 1–10 migrations**, once, in Supabase SQL Editor. This migration has been tested in an isolated PostgreSQL/PGlite database; it is not automatically applied to your hosted project.
-2. In **Database → Replication** (or Publications in your dashboard version), inspect `supabase_realtime` and ensure `public.collaboration_signals` is included. The migration adds it when that publication exists. If absent, run `create publication supabase_realtime for table public.collaboration_signals;`. Do not enable replication on all business tables for this implementation.
-3. In **Realtime → Settings**, disable **Allow public access** to enforce private Broadcast/Presence channels. Postgres Changes authorization remains table RLS. Review existing `realtime.messages` policies: an old permissive allow-all policy can widen access because PostgreSQL permissive policies combine with OR. Keep the `teamos_sync_join` and two `teamos_presence_*` policies and do not add general client Broadcast grants. The migration installs Presence policies when Supabase's `realtime.messages` exists; the local test fixture supplies a policy-test stub, not a WebSocket server.
-4. Check authenticated users can SELECT `collaboration_signals`, and only the intended tables/policies are enabled. No service-role key belongs in client code. Existing `.env.local` Supabase/Sarvam settings remain valid. The only new optional environment variable is `NOTIFICATION_DUE_SOON_DAYS` in `.env.example`.
-5. Restart the app/intelligence worker. With the migration applied, notifications and activity load. Without it, the UI gives an actionable Phase 11 setup error and preserves existing mutation authorization.
-
-### API endpoints
-
-- `GET /api/collaboration/session?workspace=UUID&project=UUID`: authorized scope/version checks; `token=1` supplies the in-memory Realtime token; `presence=1` requests the authorized roster.
-- `GET /api/notifications?page=1&unread=0`: current-user 20-item page.
-- `GET /api/notifications/unread-count`.
-- `PATCH /api/notifications/[id]/read`.
-- `POST /api/notifications/mark-all-read`.
-- `POST /api/notifications/[id]/open`: reauthorize target, mark read, securely select workspace.
-- `GET/PATCH /api/notifications/preferences`.
-- `GET /api/projects/[id]/activity?page=1&type=task_created`: authorized 25-item project page.
-
-Mutations verify same origin; schemas validate IDs, page limits, preferences and mentions. Activity/notification creation helpers, reminder scans, signal writes, and audit history are not writable by untrusted clients. Removed members immediately lose database read authorization even if they know old IDs/channel names. A transport signal contains only opaque identifiers; every displayed update is independently fetched with current permissions.
-
-### Testing with two accounts
-
-1. Use two separate browser profiles (or one normal and one private window). Sign in as two existing members of the same workspace, with at least one manager. Open the same project via its card; both viewers should appear after Presence connects.
-2. Open My Tasks in both. Create a task, assign it to the other account, and move its status. Check the second board, details, counts, bell, and activity update automatically. Open the notification to verify the exact task/workspace.
-3. Open that task in both sessions. Post a comment with an explicitly selected mention. Check one comment, author/time, a single mention notification, and unread count. Mark it read, then verify the bell/count follows. Disable mentions in preferences and post a new mention to verify suppression.
-4. Trigger a blocker risk using the existing intelligence worker; inspect the Risk Center, graph highlighting, and relevant recipient notification. Create/approve a proposal and verify the real task, activity, requester/assignee notifications, and second client's board. Reviewed meeting proposals notify assigned users only after execution.
-5. Temporarily disconnect one browser, change a task in the other, reconnect, and verify authoritative reconciliation without duplicates. Edit the same task from both to confirm stale writes fail instead of overwriting.
-6. Use an outsider account to request the project/activity/notification APIs and verify denial/empty RLS results. Remove a disposable test member and verify its former project/notification views disappear on the next authenticated check. Perform destructive testing only with disposable test records.
-
-Automated commands: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, and the existing `pnpm eval:rag`. Collaboration tests use real PostgreSQL constraints, triggers, RLS, transactions, reminders and pagination in PGlite. Tests simulate duplicate/out-of-order invalidations and reconnect, and assert risk/approval/meeting notification integration with mocked AI. The optional live suite described below is separate: PGlite cannot validate Supabase WebSocket delivery, Presence transport caching, replication configuration, or multi-session latency. No hosted two-browser test is claimed without that setup.
-
-Optional live transport test: provision two isolated accounts and an existing disposable project whose name starts `TEST Realtime`. Configure `TEAMOS_REALTIME_TEST=1`, `REALTIME_TEST_PROJECT_ID`, `REALTIME_TEST_USER_A_EMAIL`, `REALTIME_TEST_USER_A_PASSWORD`, `REALTIME_TEST_USER_B_EMAIL`, and `REALTIME_TEST_USER_B_PASSWORD` in the shell (never commit these values). Account A must be a project-workspace manager; B must be a member. With Phase 11 migration/publication configured, run `node --env-file=.env.local --experimental-strip-types --import ./tests/register.mjs --test tests/realtime-live.test.mjs`. It creates/deletes only its uniquely named test task and leaves project/accounts intact. Without opt-in credentials the test is explicitly skipped.
-
-Known limits: activity/notifications follow their workspace/project retention lifecycle; no archival job is added. Notification pages use bounded offset pagination and may shift under concurrent inserts; reload/page navigation always reads current state. Server-rendered views refetch in batches rather than applying row diffs; busy workspaces can still trigger server queries. Presence roster display is capped at 1,000 members and is advisory; reconnecting may briefly flicker. No offline write queue, external notifications, chat, autonomous actions, or Phase 12 features are introduced.
-
-## Frontend visual refresh
-
-The November 2026 visual refresh applies a light blue/lavender design across the existing application. It introduces no product phase, new dependency, database migration, API contract, authentication change, AI configuration change, or new business workflow. Settings remains Coming Soon because there is no implemented Settings route. No separate reference image accompanied the design request; the supplied written visual direction was used.
-
-Design tokens live in `src/app/globals.css`: white surfaces, a `#F7F9FF` background, restrained blue/violet/pink ambient accents, navy text, semantic status colors, consistent radii, shadows, input states, and focus rings. The existing bundled Geist font is retained for a modern sans-serif without a new font download. CSS gradients and an SVG completion ring supply decoration/visualization without image or chart packages. The completion chart uses the existing real task totals; no trend, activity, AI insight, or team member is fabricated.
-
-Main presentation files:
-
-- `src/components/layout/app-shell.tsx`: light sidebar, grouped existing navigation, workspace links, page context, existing bell/account/live controls, and the responsive native navigation drawer.
-
-- `src/components/dashboard/dashboard-panels.tsx`, `workspace-stats.tsx`, and `src/app/(protected)/page.tsx`: hero, existing-route actions, KPI cards, real project progress, task completion, upcoming tasks, health, and durable activity.
-
-- `src/components/ui/{card,badge,empty-state,loading-panel}.tsx`, `layout/page-heading.tsx`, and `workspaces/styles.ts`: shared surfaces, labels, empty states, skeletons, typography, fields, and buttons.
-
-- `src/components/{projects,tasks,dependencies}`: project cards, current dnd-kit Kanban, task drawer, and existing React Flow nodes/canvas/controls. Drag/drop handlers, optimistic state, graph algorithms, and permission conditions are preserved.
-
-- `src/components/{planner,knowledge,intelligence}`: planner forms and review cards, assistant composer/messages/citations, document upload/list, risk evidence, meeting review, and action comparisons. Existing submissions, polling, citations, and approvals are retained.
-
-- `src/components/collaboration/{notifications,activity-feed}.tsx`: notification rows/empty states/preferences, a viewport-bounded mobile dropdown, and the activity timeline. Subscription logic is unchanged.
-
-- `src/app/(auth)` and `src/components/auth`: coordinated authentication surfaces, fields, account menu, and existing login/signup/OAuth actions.
-
-One narrowly scoped query correction was needed during browser verification: `src/lib/tasks/queries.ts` now explicitly selects the existing composite comment-to-mentions foreign key. The Phase 11 schema has both simple and composite relationships, so the previous unqualified embed returned Supabase `PGRST201` and prevented comments from loading. Qualifying the existing relationship restores comment/mention reads without changing permissions, schema, selected fields, or mutation behavior. The hosted query and existing comment drawer were checked successfully.
-
-Verification: `pnpm typecheck`, `pnpm lint`, `pnpm test`, and `pnpm build`. The existing automated suite passed 76 tests with 0 failures; its optional isolated-account live Realtime test remained skipped. AI calls in the automated suite are mocked. Browser review covered Dashboard, Projects, My Tasks, task drawer/comments, Dependencies, AI Planner, Assistant, Documents, Risk Center, Meetings, Approval Center, Notifications, and Workspaces. Layout checks used 375×812, 768×1024, and 1440×1000 viewports. Normal pages had no horizontal overflow; the Kanban has its own horizontal scrolling area. Checks included priority/unread filters, drawer/menu opening and Escape dismissal, composer enable/reset, required meeting-field validation, a same-column drag, the notification dropdown, and the existing Live indicator.
-
-The refresh was reviewed against the current account's real records. Paid AI generation, destructive mutations, external OAuth, cross-column task writes, and concurrent multi-account workflows were not replayed against hosted user data. The selected project had no graph nodes, so live node connections were not exercised; existing deterministic graph and database integration tests passed. No new claim of complete accessibility certification or live transport load testing is made. Key normal text, primary-button, and status-badge color pairs were checked above 4.5:1 contrast; visible focus, semantic labels, native dialogs, non-color status text, and reduced-motion styles are maintained.
-
-### UI/UX quality pass
-
-A follow-up rendered review tightened dashboard hierarchy and density: a personal welcome, smaller KPI cards, compact completion chart, and upcoming tasks alongside project health. The assistant now has smaller starter cards, a compact project picker, an expandable help note, and a shorter composer visible at the reviewed desktop size. On narrow screens chat uses page scrolling rather than an extra nested message scroller.
-
-Kanban has clearer column headings, visible task counts, and responsive filters with readable full-width selections on mobile. Risk Center uses a compact project toolbar, a quieter queue status strip, distinct KPI icons, and a factual compact empty state. Dependency views have a direction/state legend, aligned controls, responsive canvas sizing, and explicit light-theme control colors to prevent white-on-white zoom icons. Shared loading skeletons reflect the knowledge panel layout. No backend queries, actions, permissions, persistence, AI calls, or graph algorithms were changed in this quality pass.
-
-Manual review used desktop (1440×1000), tablet (768×1024), and mobile (375×812) browser views, including priority filtering/reset and opening/closing the existing task drawer. A temporary local graph fixture verified populated nodes, blockers, zoom-control contrast, and two downstream highlights; it was removed before the production build and created no database records. The live project's empty graph state was also checked. No new reference image was attached to the quality-review request, so the established blue/lavender design direction was retained. Paid AI and destructive hosted mutations were not invoked. Verification: lint, TypeScript, production build, and the existing suite (76 passed, 0 failed, 1 optional live Realtime test skipped).
-
-## Password recovery and Account Security
-
-Login now includes **Forgot Password?**. `/forgot-password` requests a Supabase recovery email; `/verify-reset-code` verifies a six-digit **recovery** OTP when the email template is configured. Links use server-side token-hash verification, with a signed browser-bound PKCE fallback for default emails. Both lead to `/reset-password`; successful recovery requires fresh login. `/settings/security` verifies the current password, supports provider reauthentication, and updates through Supabase Auth. Google OAuth is preserved.
-
-Set server-only `TEAMOS_RECOVERY_SECRET`, configure exact Supabase redirect URLs, and install the prepared template when your provider permits editing. No migrations, custom OTP storage, admin password APIs, or packages are added. See [setup, SMTP/template instructions, security and live-test checklist](docs/password-recovery.md) and [recovery email HTML](supabase/templates/recovery.html). A local signing secret was generated privately; deployment needs its own configured secret. Provider email setup and end-to-end delivery remain manual verification steps.
-
-Recovery verification: lint, TypeScript and production build passed. The complete suite passed 95 tests with 0 failures and 1 optional live Realtime test skipped (96 total). Browser checks covered recovery layout/input behavior and unauthorized-route denial; no real passwords were changed or recovery emails sent.
+<p align="center"><strong>TeamOS</strong><br />Plan clearly. Keep evidence close. Review before acting.</p>
