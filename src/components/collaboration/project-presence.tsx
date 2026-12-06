@@ -6,11 +6,13 @@ export function ProjectPresence({workspaceId,projectId}:{workspaceId:string;proj
  useEffect(()=>{
   let stopped=false;let busy=false;let cleanup=()=>{};
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;if(!url||!key)return;
-  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+  // Presence receives its token from the authorized server endpoint.
+  let realtimeToken:string|null=null;
+  const db=createClient(url,key,{accessToken:async()=>realtimeToken});
   async function join(){if(stopped||busy)return;busy=true;try{
    const response=await fetch(`/api/collaboration/session?workspace=${workspaceId}&project=${projectId}&token=1&presence=1`,{cache:"no-store",signal:AbortSignal.timeout(10000)});if(stopped)return;
    if(!response.ok)throw new Error("Presence unavailable");const data=await response.json();if(stopped)return;
-   cleanup();await db.removeAllChannels();if(stopped)return;await db.realtime.setAuth(data.token);if(stopped)return;
+   cleanup();await db.removeAllChannels();if(stopped)return;realtimeToken=data.token;await db.realtime.setAuth(data.token);if(stopped)return;
    const userId=(data.scopes as string[]).find(s=>s.startsWith("u:"))?.slice(2);if(!userId)return;
    const channel=db.channel(`project:${projectId}`,{config:{private:true,presence:{key:userId}}});
    const roster=data.members as {user_id:string;display_name:string}[];

@@ -4,6 +4,45 @@ import { createDatabase,asUser,asWorker,rpc } from "./database.mjs";
 import { prepareMeetingAnalysis,matchingTask,meetingKnowledge,parseMeetingTranscript } from "../src/lib/intelligence/meeting.ts";
 import { indexPassages } from "../src/lib/knowledge/ingestion.ts";
 import { notes,analysis } from "./meeting-fixtures.mjs";
+import { generateMeetingAnalysis,meetingAnalysisResponseSchema } from "../src/lib/intelligence/meeting-generation.ts";
+
+test("provider evidence choices include real sentences but reject invented line prefixes",()=>{
+ const source="Completed work: Design dashboard is Done. Implement sign-in is Done.\nDecision: Use PostgreSQL.";
+ const schema=meetingAnalysisResponseSchema(source);
+ const draft={summary:"Completed work and database decision",decisions:[],actionItems:[],blockers:[],taskUpdates:[{description:"Sign-in is complete",relatedTaskTitle:null,suggestedStatus:"Done",evidence:"Implement sign-in is Done."}],openQuestions:[],recommendations:[]};
+ assert(schema.safeParse(draft).success);
+ assert(!schema.safeParse({...draft,taskUpdates:[{...draft.taskUpdates[0],evidence:"Completed work: Implement sign-in is Done."}]}).success);
+ const longSource="x".repeat(4500);
+ const evidence=meetingAnalysisResponseSchema(longSource).shape.decisions.element.shape.evidence.options;
+ assert(evidence.every(quote=>quote.length<=2000&&longSource.includes(quote)));
+});
+
+test("meeting generation corrects invented quote prefixes without accepting unsupported evidence",async()=>{
+ const invalid={...analysis,taskUpdates:[{description:"Authentication is complete",relatedTaskTitle:null,suggestedStatus:"Done",evidence:"Completed work: Invented prefix"}]};
+ const calls=[];
+ const review=await generateMeetingAnalysis(notes,[],[],[],async correction=>{calls.push(correction);return correction?analysis:invalid;});
+ assert.equal(calls.length,2);
+ assert.equal(calls[0],undefined);
+ assert.deepEqual(calls[1].invalidEvidence,["Completed work: Invented prefix"]);
+ assert.deepEqual(calls[1].previousAnalysis,invalid);
+ assert.equal(review.summary,analysis.summary);
+});
+
+test("meeting correction is bounded and never relaxes exact quotation validation",async()=>{
+ let calls=0;
+ const invalid={...analysis,decisions:[{description:"Invented decision",evidence:"Never said"}]};
+ await assert.rejects(generateMeetingAnalysis(notes,[],[],[],async()=>{calls++;return invalid;}),/correction attempt also failed/);
+ assert.equal(calls,2);
+ calls=0;
+ await generateMeetingAnalysis(notes,[],[],[],async()=>{calls++;return analysis;});
+ assert.equal(calls,1);
+});
+
+test("meeting generation propagates provider failures without spending a correction request",async()=>{
+ let calls=0;
+ await assert.rejects(generateMeetingAnalysis(notes,[],[],[],async()=>{calls++;throw new Error("Provider unavailable");}),/Provider unavailable/);
+ assert.equal(calls,1);
+});
 
 test("meeting extraction preserves quoted evidence, avoids invented dates/assignees and resolves only unique task titles",()=>{
  const review=prepareMeetingAnalysis(analysis,notes,[],[],[]);assert.equal(review.actionItems[0].dueDate,null);assert.equal(review.actionItems[0].assigneeId,null);assert.equal(review.actionItems[0].assigneeName,null);

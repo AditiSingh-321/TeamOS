@@ -8,7 +8,7 @@ import type { ReviewedMeeting } from "@/lib/intelligence/meeting";
 export interface MeetingAnalysisInfo{id:string;revision:number;meeting_revision:number;status:string;draft:ReviewedMeeting|null;reviewed:ReviewedMeeting|null;error_message:string|null}
 export function MeetingReview({analysis,meetingId,projectId,tasks,members,editable}:{analysis:MeetingAnalysisInfo;meetingId:string;projectId:string;tasks:{id:string;title:string}[];members:{user_id:string;display_name:string}[];editable:boolean}){
  const initial=analysis.reviewed??analysis.draft;const [data,setData]=useState(initial);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const router=useRouter();
- if(!data)return analysis.error_message?<p role="alert" className="text-sm text-destructive">{analysis.error_message}</p>:null;
+ if(!data)return analysis.status==="failed"&&analysis.error_message?<p role="alert" className="text-sm text-destructive">{analysis.error_message}</p>:null;
  const taskOptions=<><option value="">Choose task / uncertain match</option>{tasks.map(task=><option key={task.id} value={task.id}>{task.title}</option>)}</>;
  const evidence=(text:string)=><blockquote className="rounded-md bg-background p-3 text-xs leading-relaxed text-muted-foreground">Source: {text}</blockquote>;
  async function save(){setBusy(true);setError("");try{const response=await fetch(`/api/projects/${projectId}/meetings/${meetingId}/review`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({analysisId:analysis.id,revision:analysis.revision,confirm:true,reviewed:data})});const result=await response.json();if(!response.ok)throw new Error(result.error);router.refresh();}catch(err){setError((err as Error).message);}finally{setBusy(false);}}

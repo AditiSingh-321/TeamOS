@@ -12,7 +12,9 @@ export function LiveSync({workspaceId,userId}:{workspaceId?:string;userId:string
   let stopped=false;let checking=false;let version:string|undefined;let expires=0;let channel:RealtimeChannel|undefined;let retryAt=0;
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if(!url||!key)return;
-  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false},realtime:{params:{eventsPerSecond:5}}});
+  // This client only uses the server-verified Realtime token, not browser Auth.
+  let realtimeToken:string|null=null;
+  const db=createClient(url,key,{accessToken:async()=>realtimeToken,realtime:{params:{eventsPerSecond:5}}});
   const invalidator=createInvalidator(()=>{window.dispatchEvent(new Event("teamos:sync"));router.refresh();});
   async function connect(){
    if(stopped||checking)return;checking=true;
@@ -25,7 +27,7 @@ export function LiveSync({workspaceId,userId}:{workspaceId?:string;userId:string
     const data=await response.json();if(stopped)return;if(!response.ok)throw new Error(data.error);
     if(data.userId!==userId){if(channel)await db.removeChannel(channel);channel=undefined;window.dispatchEvent(new Event("teamos:access-changed"));router.refresh();return;}
     const next=signalVersion(data.scopes,data.signals);if(version!==undefined&&version!==next)invalidator.reconnect();version=next;
-    if(data.token){await db.realtime.setAuth(data.token);expires=data.expiresAt??0;}
+    if(data.token){realtimeToken=data.token;await db.realtime.setAuth(data.token);expires=data.expiresAt??0;}
     if(stopped)return;
     if(!channel){
      const scopes:string[]=data.scopes;channel=db.channel(`sync:${project?`p:${project}`:workspaceId?`w:${workspaceId}`:`u:${userId}`}`,{config:{private:true}});
