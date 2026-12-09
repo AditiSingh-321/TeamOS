@@ -32,11 +32,11 @@ function Sidebar({ onNavigate, profile, workspaceName }: { onNavigate?: () => vo
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-sidebar px-4 py-5 text-foreground">
-      <Link href="/" onClick={onNavigate} className="mb-6 ml-2 flex w-fit items-center gap-2.5 rounded-lg">
+      <Link href="/" prefetch={false} onClick={onNavigate} className="mb-6 ml-2 flex w-fit items-center gap-2.5 rounded-lg">
         <span className="brand-mark grid size-9 place-items-center rounded-xl"><Layers3 size={20} aria-hidden="true" /></span>
         <span className="text-[21px] font-semibold tracking-[-0.055em]">TeamOS<span className="text-primary">.</span></span>
       </Link>
-      <Link href="/workspaces" onClick={onNavigate} className="mb-5 flex items-center gap-2.5 rounded-xl border bg-card p-2.5 shadow-xs hover:border-primary/30" aria-label={`Switch workspace: ${workspaceName}`}>
+      <Link href="/workspaces" prefetch={false} onClick={onNavigate} className="mb-5 flex items-center gap-2.5 rounded-xl border bg-card p-2.5 shadow-xs hover:border-primary/30" aria-label={`Switch workspace: ${workspaceName}`}>
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-blue-soft text-sm font-semibold text-blue-ink">{Array.from(workspaceName)[0].toUpperCase()}</span>
         <span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold">{workspaceName}</span><span className="block text-[11px] text-muted-foreground">Workspace</span></span>
         <ChevronDown size={14} className="text-muted-foreground" aria-hidden="true" />
@@ -49,7 +49,7 @@ function Sidebar({ onNavigate, profile, workspaceName }: { onNavigate?: () => vo
           { title: "Account", items: navigation.slice(11) },
         ].map(group=><div key={group.title}><p className="eyebrow mb-2 px-3">{group.title}</p><ul className="space-y-1">{group.items.map(({href,icon:Icon,label})=>{
           const active=href==="/"?pathname==="/":pathname===href||pathname.startsWith(href+"/");
-          return <li key={href}><Link href={href} onClick={onNavigate} aria-current={active?"page":undefined} className={cn("relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground",active&&"bg-secondary/75 text-primary hover:bg-secondary hover:text-primary")}><Icon size={17} strokeWidth={active?2:1.7} aria-hidden="true"/>{label}{active&&<span className="ml-auto size-1.5 rounded-full bg-primary" aria-hidden="true"/>}</Link></li>;
+          return <li key={href}><Link href={href} prefetch={false} onClick={onNavigate} aria-current={active?"page":undefined} className={cn("relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground",active&&"bg-secondary/75 text-primary hover:bg-secondary hover:text-primary")}><Icon size={17} strokeWidth={active?2:1.7} aria-hidden="true"/>{label}{active&&<span className="ml-auto size-1.5 rounded-full bg-primary" aria-hidden="true"/>}</Link></li>;
         })}</ul></div>)}
 
       </nav>
@@ -90,7 +90,7 @@ export function AppShell({ children, profile, workspace }: { children: ReactNode
         <header className="sticky top-0 z-30 flex h-[76px] items-center gap-3 border-b bg-card/85 px-4 backdrop-blur-md sm:px-7 xl:px-10">
           <button type="button" onClick={()=>dialog.current?.showModal()} aria-label="Open navigation" className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted lg:hidden"><Menu size={20} aria-hidden="true"/></button>
           <div className="hidden items-center gap-2 text-xs text-muted-foreground lg:flex"><span>Workspace</span><ChevronRight size={12} aria-hidden="true"/><span className="font-medium text-foreground">{currentPage}</span></div>
-          <Link href="/workspaces" aria-label={`Workspaces: ${workspaceName}`} className="flex min-w-0 items-center gap-2 rounded-lg text-sm font-medium hover:text-primary lg:ml-auto">
+          <Link href="/workspaces" prefetch={false} aria-label={`Workspaces: ${workspaceName}`} className="flex min-w-0 items-center gap-2 rounded-lg text-sm font-medium hover:text-primary lg:ml-auto">
             <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-blue-soft text-[11px] font-semibold text-blue-ink" aria-hidden="true">{initial}</span><span className="max-w-32 truncate text-xs sm:max-w-44">{workspaceName}</span><ChevronDown size={12} className="hidden shrink-0 text-muted-foreground sm:block" aria-hidden="true"/>
           </Link>
           <span className="ml-auto lg:ml-1"><Suspense fallback={null}><LiveSync workspaceId={workspace?.id} userId={profile.id}/></Suspense></span>

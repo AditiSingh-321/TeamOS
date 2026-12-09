@@ -1,0 +1,11 @@
+FROM node:24-bookworm-slim
+WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN npm install --global pnpm@11.25.0
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --prod --frozen-lockfile --ignore-scripts
+COPY --chown=node:node scripts ./scripts
+COPY --chown=node:node src ./src
+USER node
+ENV NODE_ENV=production
+CMD ["node", "--conditions=react-server", "--experimental-strip-types", "--import", "./scripts/register.mjs", "scripts/document-worker.mjs"]

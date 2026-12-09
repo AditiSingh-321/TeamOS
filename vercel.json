@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["bom1"],
+  "installCommand": "corepack pnpm install --frozen-lockfile",
+  "buildCommand": "corepack pnpm build",
+  "daemons": {
+    "documents": {
+      "root": ".",
+      "entrypoint": "Dockerfile.workers",
+      "command": ["node", "--conditions=react-server", "--experimental-strip-types", "--import", "./scripts/register.mjs", "scripts/document-worker.mjs"],
+      "instances": { "bom1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } },
+      "terminationGracePeriodSeconds": 300
+    },
+    "intelligence": {
+      "root": ".",
+      "entrypoint": "Dockerfile.workers",
+      "command": ["node", "--conditions=react-server", "--experimental-strip-types", "--import", "./scripts/register.mjs", "scripts/intelligence-worker.mjs"],
+      "instances": { "bom1": 1 },
+      "resources": { "requests": { "memory": "1Gi" } },
+      "terminationGracePeriodSeconds": 300
+    }
+  }
+}

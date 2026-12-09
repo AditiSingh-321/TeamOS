@@ -32,7 +32,7 @@ export function ProjectCard({ project, editable }: { project: Project; editable:
         <ProjectIcon name="layers" />
         <ProjectStatusBadge status={project.status} />
       </div>
-      <h2 className="text-[17px] font-semibold tracking-[-0.025em]"><Link href={`/projects/${project.id}`} className="rounded hover:text-primary hover:underline">{project.name}</Link></h2>
+      <h2 className="text-[17px] font-semibold tracking-[-0.025em]"><Link prefetch={false} href={`/projects/${project.id}`} className="rounded hover:text-primary hover:underline">{project.name}</Link></h2>
       <p className="mb-6 mt-2 flex-1 text-[13px] leading-6 text-muted-foreground">{project.description}</p>
       <ProjectProgress project={project} />
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t pt-4">
@@ -42,9 +42,9 @@ export function ProjectCard({ project, editable }: { project: Project; editable:
             <time dateTime={project.deadline}>{formatDate(project.deadline)}</time>
           </span>
         ) : <span className="text-xs text-muted-foreground">No deadline</span>}
-        <Link href={`/dependencies?project=${project.id}`} className="rounded text-sm font-medium text-primary hover:underline">Dependencies</Link>
-        {editable && <Link href={`/projects/${project.id}/plan`} className="rounded text-sm font-medium text-primary hover:underline">Generate with AI</Link>}
-        {editable && <Link href={`/projects/${project.id}/edit`} aria-label={`Edit ${project.name}`} className="rounded text-sm font-medium text-primary hover:underline">Edit</Link>}
+        <Link prefetch={false} href={`/dependencies?project=${project.id}`} className="rounded text-sm font-medium text-primary hover:underline">Dependencies</Link>
+        {editable && <Link prefetch={false} href={`/projects/${project.id}/plan`} className="rounded text-sm font-medium text-primary hover:underline">Generate with AI</Link>}
+        {editable && <Link prefetch={false} href={`/projects/${project.id}/edit`} aria-label={`Edit ${project.name}`} className="rounded text-sm font-medium text-primary hover:underline">Edit</Link>}
       </div>
     </Card>
   );

@@ -1,0 +1,12 @@
+.git/
+.next/
+.vercel/
+node_modules/
+.env*
+docs/
+evaluation/
+tests/
+sample-documents/
+*.tsbuildinfo
+*.pdf
+*.docx

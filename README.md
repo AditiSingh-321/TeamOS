@@ -2,13 +2,15 @@
 
 # TeamOS
 
+### [Open the live application →](https://teamos-chi.vercel.app)
+
 ### Your projects, people, and project knowledge. One workspace.
 
 Plan work, connect dependencies, understand blockers, and turn reviewed AI suggestions into clear next steps.
 
 **Next.js 16 · React 19 · TypeScript · Supabase · Sarvam AI**
 
-[Explore the features](#features) · [See the screens](#screenshots) · [Run locally](#getting-started) · [Read the docs](#documentation)
+[Live app](https://teamos-chi.vercel.app) · [Explore the features](#features) · [See the screens](#screenshots) · [Run locally](#getting-started) · [Deployment](#deployment) · [Read the docs](#documentation)
 
 </div>
 
@@ -198,6 +200,7 @@ Workspace invitations appear inside TeamOS for the matching verified email addre
 | Interface | Tailwind CSS **4**, Geist, Lucide icons, shared UI components. |
 | Task interaction | `@dnd-kit/react` for drag and drop; `@xyflow/react` for dependency graphs. |
 | Backend | Supabase PostgreSQL, Auth, private Storage, Realtime, and Row Level Security. |
+| Production hosting | Vercel for Next.js and two background Daemons; web functions, workers, and Supabase database are located in Mumbai. |
 | AI | Sarvam Responses API through the OpenAI-compatible JavaScript SDK; Zod validates structured output. |
 | Retrieval | PostgreSQL full-text search by default; optional pgvector semantic retrieval with Sarvam embeddings. |
 | Document processing | PDF.js, DOCX XML extraction, and token-aware text chunking. |
@@ -497,6 +500,46 @@ TeamOS/
 
 ## Deployment
 
+### Live production environment
+
+**[https://teamos-chi.vercel.app](https://teamos-chi.vercel.app)** is the production application. Sign in with your own account, or use **Sign up** and complete email confirmation. No shared demo credentials are published; the screenshots illustrate the Orbit Studio workspace.
+
+| Component | Production configuration |
+| --- | --- |
+| Web application | Vercel project `teamos`; Node.js 24; Next.js App Router. |
+| Function region | `bom1` — Mumbai, India. |
+| Database and backend services | Supabase PostgreSQL, Auth, private Storage, and Realtime; database region `ap-south-1` — Mumbai. |
+| Document processing | Vercel Daemon `documents`, one 1 GiB instance in `bom1`. |
+| Intelligence processing | Vercel Daemon `intelligence`, one 1 GiB instance in `bom1`. |
+| AI and retrieval | Sarvam `sarvam-105b`; PostgreSQL full-text retrieval. Google sign-in is disabled in this deployment. |
+
+Production was verified on **9 December 2026**: the current deployment was Ready, both workers were Ready in Mumbai, login/signup/recovery pages returned HTTP 200, and the collaboration API correctly returned HTTP 401 for an unauthenticated request. These checks do not replace signed-in, two-account collaboration or email-delivery testing.
+
+### Deploy or update on Vercel
+
+The included `vercel.json` configures the Next.js web application and two Vercel Daemons for document and intelligence processing. Both daemons use `Dockerfile.workers`, run Node.js 24, receive environment variables from the hosting platform, and handle graceful shutdown. Web functions and both workers run in `bom1` (Mumbai), close to the Supabase database. Production deployments start one 1 GiB instance of each worker; preview deployments do not start daemons. Review the account's daemon quotas before continuous use.
+
+For Vercel, configure the production environment values from `.env.example`, set `TEAMOS_SITE_URL` to the production HTTPS origin, and configure the matching Supabase Auth redirects. Keep real environment files out of source and deployment uploads. The service-role key is used only by the trusted workers; no `NEXT_PUBLIC_` worker secret is needed. The install and build commands use the pnpm version pinned in `package.json`.
+
+The current production deployment was uploaded through **Vercel Drop**, rather than a connected Git deployment. Pushing to GitHub alone does not update that deployment until the repository is connected in Vercel. To update through Drop, upload an archive containing the application source, `scripts/`, package/lock files, Next.js and TypeScript configuration, `vercel.json`, and `Dockerfile.workers`; select **Deploy to an existing project** and choose `teamos`. Exclude `.env*`, `.git/`, `.next/`, and `node_modules/`. The repository includes `.vercelignore` and `.dockerignore` to keep deployment and container inputs scoped.
+
+For a new Vercel project:
+
+1. Import the GitHub repository or upload the source with Vercel Drop, selecting the Next.js framework and Node.js 24.
+2. Set production variables from `.env.example` in Vercel. Keep `SARVAM_API_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, and `TEAMOS_RECOVERY_SECRET` secret and server-side. Set `ENABLE_EXPERIMENTAL_COREPACK=1` for the configured Corepack commands when required by the build environment.
+3. Set **Settings → Functions → Function Region** to Mumbai (`bom1`), alongside the region in `vercel.json`. Redeploy after changing settings, then confirm the effective function region in the deployment's **Resources** view.
+4. In Supabase Auth, set the Site URL to `https://teamos-chi.vercel.app` for this deployment, or your own production origin for a separate deployment. Allow these exact callbacks for that origin:
+
+   ```text
+   https://teamos-chi.vercel.app/auth/callback
+   https://teamos-chi.vercel.app/auth/confirm
+   https://teamos-chi.vercel.app/auth/recovery
+   ```
+
+5. Deploy, confirm the production domain points to the Ready deployment, and verify both Daemons are Ready. Test document indexing, meeting analysis, and a reviewed approval using disposable test data.
+
+### Other hosting platforms
+
 1. Apply the migrations to your target Supabase project and configure Auth, private Storage, and Realtime.
 2. Inject environment values through your hosting platform. Use the deployed HTTPS origin and exact authentication callbacks.
 3. Build and serve the Next.js app with `pnpm build` and `pnpm start`, or your platform's Next.js integration.
@@ -519,6 +562,8 @@ The planner allows up to 120 seconds where the deployment supports it. Check you
 | Meeting analysis or risks do not refresh | Start/restart the intelligence worker; inspect queued/failed jobs and Sarvam quota. |
 | Semantic embeddings fail | Confirm provisioned embedding access, the embedding model, and retrieval mode; use `fulltext` if embeddings are unavailable. |
 | Live updates or presence are unavailable | Check the collaboration migration, publication membership, private-channel policies, and network connectivity. |
+| `Sync unavailable · retrying` remains visible | Refresh once after a deployment to load the latest client. Connection checks run every 15 seconds with a 20-second request timeout; transient failures schedule a retry after 5 seconds, and a successful check restores Live when the socket is subscribed. Check the session API and Realtime connection if retries continue. |
+| Pages feel slow after deployment | Confirm Vercel functions and Supabase use nearby regions; production uses Mumbai for both. Inspect function durations and database requests. Navigation links avoid automatic background page prefetching to reduce competing authorized reads. |
 | Approval reports stale data | Review current task values, save an updated proposal, and approve the reviewed revision. |
 | Cookies or callbacks fail locally | Use the same origin throughout; `localhost` and `127.0.0.1` have separate cookies. |
 
